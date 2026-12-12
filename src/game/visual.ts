@@ -2,10 +2,11 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createActor, loadCast } from '../assets/actors'
 import { skull } from '../assets/manifest'
-import { Forge, amber, blood, cab, coal, cyan, iron, random, release, rust, steel } from '../assets/forge'
+import { Forge, amber, cab, coal, iron, random, release, rust, steel } from '../assets/forge'
 import { ground, TOWERS } from './map'
 import { landscape, truss } from './visualLand'
 import { defenseZone } from './defense'
+import { combatFx } from './combatFx'
 import type { GameEvent, Simulation, Pickup, Enemy } from './simulation'
 
 type Bands={bass:number;mid:number;high:number}
@@ -192,17 +193,14 @@ function particles(scene:T.Group,halo:T.Texture){
     return new T.Vector3(rand()*1.6-.35,.13+rand()*.41,rand()*.42)
   })
   let cursor=ambient
-  return (sim:Simulation,dt:number,events:GameEvent[],bands:Bands)=>{
+  return (dt:number,events:GameEvent[],bands:Bands)=>{
     for(const e of events){
-      const shot=e.type==='smg'||e.type==='shotgun'
-      if(!shot&&!['hit','kill','slam','tower','phase','pickup'].includes(e.type))continue
-      const p=sim.player
-      for(let n=0;n<(shot?11:29);n++){
+      if(!['slam','tower','phase','pickup'].includes(e.type))continue
+      for(let n=0;n<29;n++){
         const i=cursor++
         if(cursor===count)cursor=ambient
-        const u=Math.sin(p.yaw),v=Math.cos(p.yaw)
-        coords.setXYZ(i,e.x+(shot?u*1.11+v*.345:0),e.y+(shot?1.31+p.pitch:e.type==='slam'?.21:1.12),e.z+(shot?-v*1.11+u*.345:0))
-        drift[i].set((rand()-.5)*5+(shot?u*8:0),rand()*4,(rand()-.5)*5-(shot?v*8:0))
+        coords.setXYZ(i,e.x,e.y+(e.type==='slam'?.21:1.12),e.z)
+        drift[i].set((rand()-.5)*5,rand()*4,(rand()-.5)*5)
       }
     }
     for(let i=0;i<count;i++){
@@ -232,6 +230,7 @@ export async function createWorld(scene:T.Scene){
   const updateFx=particles(group,halo)
   const [updateStage]=await Promise.all([stagePromise,loadCast()])
   const main=createActor('hero'),hero=main.root
+  const updateCombat=combatFx(group,halo,hero)
   group.add(hero)
   const shadowMat=new T.MeshBasicMaterial({map:halo,color:0x150e12,transparent:true,opacity:.93,depthWrite:false})
   const shadowGeo=new T.PlaneGeometry(1.79,1.79)
@@ -260,7 +259,7 @@ export async function createWorld(scene:T.Scene){
     m.scale.setScalar(Math.max(.12,r))
     m.material.color.setHex(color)
   }
-  function update(sim:Simulation,dt:number,bands:Bands,time:number,events:GameEvent[]){
+  function update(sim:Simulation,dt:number,bands:Bands,time:number,events:GameEvent[],reduced=false){
     const p=sim.player
     gate.visible=!sim.towers.every(Boolean)
     updateZone(sim)
@@ -273,7 +272,8 @@ export async function createWorld(scene:T.Scene){
     sun.target.position.set(p.x,0,p.z)
     towers.forEach((t,i)=>t.update(sim.towers[i],bands))
     updateStage(time,bands,sim.towers)
-    updateFx(sim,dt,events,bands)
+    updateFx(dt,events,bands)
+    updateCombat(sim,dt,events,reduced)
     for(const [e,entry] of enemies){
       if(!sim.enemies.includes(e)){
         entry.actor.dispose()
@@ -293,7 +293,7 @@ export async function createWorld(scene:T.Scene){
       actor.root.rotation.y=-e.yaw
       if(e.kind==='boss'&&sim.stage==='intro')actor.root.position.y+=Math.max(0,sim.intro-2.37)**2*12
       actor.distance(Math.hypot(e.x-p.x,e.z-p.z))
-      actor.update(dt,{...e,bass:bands.bass})
+      actor.update(dt,{...e,hit:e.hit*(reduced?.14:.46),bass:bands.bass})
       blob.position.set(e.x,e.y+.02,e.z)
       blob.scale.setScalar(e.kind==='boss'?3.7:1)
       if(e.state==='windup'){

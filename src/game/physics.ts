@@ -66,6 +66,12 @@ export class Physics {
     return this.world.castRay(ray, 1, true, undefined, undefined, this.capsule) === null
   }
 
+  // Fraction of the visual trail in front of the first solid surface.
+  traceFraction(from: Point, to: Point) {
+    const ray = new RAPIER.Ray(from, { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z })
+    return this.world.castRay(ray, 1, true, undefined, undefined, this.capsule)?.toi ?? 1
+  }
+
   camera(p: Player) {
     const pivot = { x: p.x, y: p.y + 1.88 - p.aim * .26, z: p.z }
     const shoulder = 1.06 - .5 * p.aim

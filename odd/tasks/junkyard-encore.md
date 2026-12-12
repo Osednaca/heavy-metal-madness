@@ -5,7 +5,7 @@ Objetivo: que la primera partida explique cómo pasar la puerta, que la banda su
 ODD directo delegado por mapeo/preparación y alcance de varios archivos por unidad. Sin TDD configurado según proyecto y última tarea, pruebas ordinarias con npm test (vitest run), npm run typecheck, npm run build y Playwright Python local. RDD disabled/unmanaged global. Continuación de feature/hells-junkyard en 7f45931, ask-on-risk resuelto con feature-branch-chain elegido para la demo. Previsión 1700 líneas de autor sin generados. Un corte por unidad, revertible en orden inverso, sin PR. La referencia de 400 líneas es orientativa por unidad coherente con pruebas y documentación.
 - [x] T Simplificar y explicar la defensa con área, carga por tiempo y bajas, progreso y puerta 3/3. Delegada por reglas, HUD y tests. Probar campaña y rápida.
 - [x] P Esculpir y suavizar cuerpos y accesorios en Blender. Delegada por scripts, rig y modelos. Inspeccionar poses y triángulos.
-- [ ] W Suavizar elementos del escenario y coches con Blender, mejorar materiales y detalle a distancia. Delegada por geometría y GLB. Verificar modelos y rendimiento.
+- [x] W Suavizar elementos del escenario y coches con Blender, mejorar materiales y detalle a distancia. Delegada por geometría y GLB. Verificar modelos y rendimiento.
 - [x] M Generar tres temas en ElevenLabs Music, servirlos localmente, integrarlos en Metal Radio, sin síntesis de canciones. Delegada integración por reproductor y pruebas, producción gestionada por el responsable de la sesión. Verificar audio, selección, volumen y privacidad.
 - [ ] V Pulir efectos de disparo, impacto, bajas y respuesta de HUD sin destellos excesivos. Delegada por VFX y pruebas. Observar en juego.
 - [ ] Q Verificar flujos, recompilar vista y entrega estática, pruebas finales, capturas, documentación y mediciones. Delegada por recorrido de navegador y validación visual, con cierre local.
@@ -15,4 +15,6 @@ T · 6042a02 (+486) 19/19 de simulación, typecheck y primer recorrido de Chromi
 
 P · 3d4f7e0 (+473) Se rehizo la malla de cinco cuerpos con Blender y se corrigió el orden de articulaciones lejanas. 12 208 a 14 396 triángulos y menos de 680 kB por GLB. 10/10 de recursos, typecheck y Playwright a 1500 × 880 correctos, visor revisado tras cargar. Corte P, RDD disabled/unmanaged.
 
-Progreso 1476 líneas. Siguiente W, V y Q.
+W · 4ee3f83 (+562) El nuevo generador de Blender sustituye al de JS. Calavera 12 404 triángulos y coches 4312/488. Dos exportaciones, 10/10 de recursos, typecheck y cinco encuadres de Chromium con cambios de detalle y respaldo ante GLB inválido. Vista de entrada sin actores de 297 571 a 226 063 triángulos. Corte W, RDD disabled/unmanaged.
+
+Progreso 2038 líneas. Siguiente V y Q.

@@ -174,6 +174,10 @@ export class Simulation {
     return this.physics.camera(this.player)
   }
 
+  traceFraction(from: Point, to: Point) {
+    return this.physics.traceFraction(from, to)
+  }
+
   get nextTower() {
     if (this.defense) return this.defense.index
     let closest = -1, best = Infinity

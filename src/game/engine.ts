@@ -282,7 +282,7 @@ export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Pro
         return
       }
     }
-    world.update(sim, dt, audio.getBands(), elapsed, events)
+    world.update(sim, dt, audio.getBands(), elapsed, events, settings.reduced)
     renderer.render(scene, camera)
     frames++
     sampleFrames++
