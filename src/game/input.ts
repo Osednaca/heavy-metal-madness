@@ -1,4 +1,5 @@
 import type { Input } from './simulation'
+import { TouchControls } from './touch'
 
 const controls = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyR', 'KeyM', 'KeyJ', 'KeyK',
@@ -29,6 +30,7 @@ export class Controls {
   private events = new AbortController()
   private active = false
   private captured = false
+  private touch?: TouchControls
   private selection?: number
   private wheel = 0
   private targetYaw = 0
@@ -46,13 +48,13 @@ export class Controls {
     }, { signal })
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement === canvas) {
-        if (this.active) this.captured = true
+        if (this.active && !this.touch) this.captured = true
         else document.exitPointerLock()
       } else if (this.captured) {
         pause()
       }
     }, { signal })
-    document.addEventListener('pointerlockerror', pause, { signal })
+    document.addEventListener('pointerlockerror', () => { if (!this.touch) pause() }, { signal })
     window.addEventListener('keydown', event => {
       const code = event.code
       if (commands.cinematic() && (code === 'Space' || code === 'Enter' || (code === 'Escape' && !this.active))) {
@@ -90,7 +92,7 @@ export class Controls {
       if (this.active) event.preventDefault()
     }, { signal })
     canvas.addEventListener('mousedown', event => {
-      if (!this.active) return
+      if (!this.active || this.touch) return
       event.preventDefault()
       this.held.add('Mouse' + event.button)
       this.tapped.add('Mouse' + event.button)
@@ -101,10 +103,14 @@ export class Controls {
       const scale = 0.0022 * this.sensitivity * (this.aiming ? 0.66 : 1)
       const distance = Math.hypot(event.movementX, event.movementY)
       if (!Number.isFinite(distance * scale) || distance > maxSamplePixels || distance * scale > maxSampleRadians) return
-      this.targetYaw = pendingTurn(this.yaw, this.targetYaw + event.movementX * scale)
-      const pitch = pendingTurn(this.pitch, this.targetPitch - event.movementY * scale)
-      this.targetPitch = Math.max(-1.15, Math.min(1.15, pitch))
+      this.turn(event.movementX * scale, event.movementY * scale)
     }, { signal })
+  }
+
+  private turn(dx: number, dy: number) {
+    this.targetYaw = pendingTurn(this.yaw, this.targetYaw + dx)
+    const pitch = pendingTurn(this.pitch, this.targetPitch - dy)
+    this.targetPitch = Math.max(-1.15, Math.min(1.15, pitch))
   }
 
   get aiming() {
@@ -116,11 +122,24 @@ export class Controls {
     this.yaw = this.targetYaw = yaw
     this.pitch = this.targetPitch = pitch
     this.active = true
+    const surface = document.body?.classList.contains('touch') && document.getElementById('touchControls')
+    if (surface) {
+      this.touch = new TouchControls(surface, {
+        pause: this.commands.pause,
+        skip: this.commands.skip,
+        cinematic: this.commands.cinematic,
+        look: (dx, dy) => {
+          const scale = this.sensitivity * (this.touch?.aiming ? 0.66 : 1)
+          this.turn(dx * scale, dy * scale)
+        },
+      })
+      return
+    }
     if (document.pointerLockElement === this.canvas) {
       this.captured = true
       return
     }
-    const denied = () => { if (this.active && !this.captured) this.commands.pause() }
+    const denied = () => { if (this.active && !this.captured && !this.touch) this.commands.pause() }
     try {
       this.canvas.requestPointerLock()?.catch(denied)
     } catch {
@@ -130,6 +149,8 @@ export class Controls {
 
   release() {
     this.active = this.captured = false
+    this.touch?.dispose()
+    this.touch = undefined
     this.targetYaw = this.yaw
     this.targetPitch = this.pitch
     this.held.clear()
@@ -160,6 +181,7 @@ export class Controls {
       interact: tapped.has('KeyE'),
       reload: tapped.has('KeyR'),
     }
+    this.touch?.apply(next, currentWeapon)
     tapped.clear()
     this.selection = undefined
     this.wheel = 0
