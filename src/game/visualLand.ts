@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { wreckAsset } from '../assets/manifest'
 import { BLOCKS, GATE } from './map'
 import { Forge, amber, blood, bone, cab, coal, iron, jackal, random, rust, steel, type Point } from '../assets/forge'
 
@@ -158,7 +160,49 @@ function pennant(f:Forge,x:number,y:number,z:number,w:number){
   jackal(f,[x,y-.801*w,z+.038],w*.84)
 }
 
-export function landscape(scene:T.Group){
+function salvageTexture(){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=256
+  const c=canvas.getContext('2d')!
+  const rand=random(1892)
+  c.fillStyle='#fff3e5'
+  c.fillRect(0,0,256,256)
+  for(let i=0;i<3900;i++){
+    const x=rand()*256,y=rand()*256
+    const r=.43+rand()**6*5
+    c.fillStyle=i%3?'#461b0c77':'#f9dad087'
+    c.fillRect(x,y,r,r*rand())
+    if(i%13===0)c.fillRect(x,y,r*.23,r*4)
+  }
+  for(let i=0;i<112;i++){
+    c.fillStyle=i%2?'#130e0c81':'#ddd0bc9f'
+    c.fillRect(rand()*256,rand()*256,rand()*24,.63)
+  }
+  const map=new T.CanvasTexture(canvas)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.colorSpace=T.SRGBColorSpace
+  return map
+}
+
+async function salvage(){
+  try{
+    const {scene}=await new GLTFLoader().loadAsync(wreckAsset.url)
+    const near=scene.getObjectByName('wreck_near')
+    const far=scene.getObjectByName('wreck_far')
+    if(near instanceof T.Mesh && far instanceof T.Mesh){
+      near.material.map=salvageTexture()
+      if(near.material!==far.material)far.material.dispose()
+      return {near,far}
+    }
+  }catch{
+    // Missing or unreadable optional GLB. Keep the same wall geometry and physics.
+  }
+  const near=wreck(0xc8ad8e)
+  return {near,far:near}
+}
+
+export async function landscape(scene:T.Group){
+  const car=await salvage()
   const sun=new T.DirectionalLight(0xffc289,3.4)
   sun.position.set(-31,37,-50)
   sun.castShadow=true
@@ -170,8 +214,7 @@ export function landscape(scene:T.Group){
   fill.position.set(41,11,44)
   scene.add(sun,sun.target,fill,new T.HemisphereLight(0xffede1,0x986169,1.59),sunset(),dirt(),contact())
   const rand=random(812)
-  const cars=[0x7f3022,0xa3673d,0x685752,0x525662].map(wreck)
-  const placements:T.Matrix4[][]=cars.map(()=>[])
+  const paint=[0xe88e71,0xffc887,0xcbc6c0,0x9baabb].map(n=>new T.Color(n))
   const f=new Forge()
   for(const b of BLOCKS){
     const {x,y,z,w,h,d,kind}=b
@@ -179,14 +222,37 @@ export function landscape(scene:T.Group){
     const length=Math.max(w,d),depth=Math.min(w,d)
     if(kind==='cars'){
       const count=Math.max(1,Math.round(length/4.34)),rows=Math.max(1,Math.round(depth/2))
+      // Salvaged girders carry the second layer across gaps between roofs.
+      f.position(x,0,z,[0,rot,0])
+      for(let r=0;r<rows;r++)for(const side of [-1,1]){
+        const v=((r+.5)/rows-.5)*depth+side*.34*depth/rows
+        f.box(iron,[0,h*.487,v],[length,.164,.22])
+        f.box(rust,[0,h*.514,v],[length,.04,.285])
+      }
+      const row=new T.LOD()
+      row.position.set(x,0,z)
+      const instances=count*rows*2
+      const batches=[new T.InstancedMesh(car.near.geometry,car.near.material,instances)]
+      if(car.far!==car.near)batches.push(new T.InstancedMesh(car.far.geometry,car.near.material,instances))
+      let j=0
       for(let a=0;a<count;a++)for(let r=0;r<rows;r++)for(let n=0;n<2;n++){
         const u=((a+.5)/count-.5)*length,v=((r+.5)/rows-.5)*depth
         const matrix=new T.Matrix4().compose(
-          new T.Vector3(x+(rot?v:u),n*h/2,z+(rot?-u:v)),
+          new T.Vector3(rot?v:u,n*h/2,rot?-u:v),
           new T.Quaternion().setFromEuler(new T.Euler((rand()-.5)*.115,rot+Math.PI*+(rand()>.5)+rand()*.146,(rand()-.5)*.129)),
           new T.Vector3(length/count/4.27,h/2.77,depth/rows/2))
-        placements[Math.floor(rand()*4)].push(matrix)
+        const color=paint[Math.floor(rand()*4)]
+        for(const batch of batches){
+          batch.setMatrixAt(j,matrix)
+          batch.setColorAt(j,color)
+        }
+        j++
       }
+      batches.forEach((batch,i)=>{
+        batch.castShadow=batch.receiveShadow=true
+        row.addLevel(batch,i*25,.13)
+      })
+      scene.add(row)
       continue
     }
     if(kind==='ramp'||kind==='platform'){
@@ -214,12 +280,6 @@ export function landscape(scene:T.Group){
       f.pipe(steel,[a-1.4,h*.5+1.47,0],[a+1.4,h*.5+1.47,0],.073)
       pennant(f,a,h*.5+1.42,depth/2+.228,2.37)
     }
-  }
-  for(let i=0;i<cars.length;i++){
-    const batch=new T.InstancedMesh(cars[i].geometry,cars[i].material,placements[i].length)
-    placements[i].forEach((matrix,j)=>batch.setMatrixAt(j,matrix))
-    batch.castShadow=batch.receiveShadow=true
-    scene.add(batch)
   }
   f.matrix.identity()
   for(let i=0;i<725;i++){

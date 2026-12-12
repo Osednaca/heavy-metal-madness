@@ -7,10 +7,13 @@ Modo TDD sin configurar (sin proyecto anterior ni preferencia explícita). Verif
 ODD directo delegado por mapeo/preparación y varios archivos en cada unidad. Previsión 3500 líneas de autor, sin generados. ask-on-risk → feature-branch-chain elegida por el usuario, cortes locales A–E por unidad, sin PR. Revertir por unidad en orden inverso. El diseño, las pruebas y el código de un mismo sistema permanecen juntos aunque superen la guía de 400 líneas.
 
 - [x] A Preparar Vite y simulación independiente. Probar seis órdenes, puerta, enemigos, inventario, jefe, derrota y reinicios con Vitest. Delegada por alcance multiarchivo.
-- [ ] F Ajustar duración con defensas y recuperación tras las torres, manteniendo ruta rápida. Delegada por simulación, pruebas, UI y docs. Motivo: recorrido directo de 54 s al jefe. Comprobar oleadas y recuperación con Vitest y acceso en navegador.
+- [x] F Ajustar duración con defensas y recuperación tras las torres, manteniendo ruta rápida. Delegada por simulación, pruebas, UI y docs. Motivo: recorrido directo de 54 s al jefe. Comprobar oleadas y recuperación con Vitest y acceso en navegador.
 - [x] B Crear escenario 3D, modelos y efectos con recursos propios. Delegada por módulos y arte. Verificar geometría, animación y compilación, luego capturas en E.
 - [x] C Integrar audio original y Metal Radio. Delegada por módulos y pruebas. Comprobar bandas, playlist, privacidad y recuperación.
 - [x] D Conectar motor, cámara, controles, portada, HUD, visor, tráiler y menús. Delegada por módulos. Comprobar build, flujos, teclado y móvil.
+- [ ] G Mejorar atrezzo y personajes en Blender local por solicitud del usuario. Delegada por exportación, integración, arte y QA. Verificar GLB, animación, capturas y presupuesto.
+- H Cancelada por el usuario al agotarse su plan. No reintentar Meshy. Cuenta Meshy conectada autorizada solo por texto hasta 200 créditos sin compras. 100 disponibles. Piloto T2.5 completado #01a26b8a-bf98-731a-bdca-7701589961e1, cargo 5, saldo 95. El plan bloquea la descarga, sin GLB ni rig accesible. El usuario confirmó seguir con Blender local y terminar la demo. Sin más operaciones en Meshy.
+- [ ] I Capturar y montar 28 segundos de juego real y audio propio. Delegada por grabación, montaje, integración y QA. Comprobar reproducción móvil y escritorio, conservar vista en motor.
 - [ ] E Validar en navegador la distribución estática, corregir problemas, medir y documentar controles, activos, capturas y limitaciones. Delegada por pruebas y documentación. Verificar typecheck, Vitest, build y Playwright.
 
 A · 5c6de0e (+944) npm test 23/23, 13 de simulación, y typecheck OK. Límite del test largo ajustado tras un timeout con carga. Prueba de victoria por entradas, seis órdenes y tres reinicios.
@@ -21,4 +24,6 @@ B · cecd87c (+1174) 5/5 Vitest de personajes, typecheck OK, Playwright con 4 vi
 
 D · 196f44a (+1444) 3/3 de controles, build y python tools/verify.py en preview OK. 320 y 390 px, escritorio, fullscreen, pausa, radio, tres reinicios estables, visor, falta de WebGL2 y vuelta a portada. Aviso de Vite por dos módulos diferidos >500 kB. Portada ilustrada y letras SVG propias según indicación del usuario.
 
-Progreso 4774 líneas. Siguiente F y E.
+F · 7bd4bc6 (+264) 31/31 Vitest, typecheck, build y verificación Playwright correctos. Victoria simulada III/I/II más jefe tras 24 oleadas con entradas normales. Ruta rápida ganada en navegador hasta victoria en 84,5 s.
+
+Progreso 5038 líneas. Siguiente G y H en el alcance autorizado, después E.

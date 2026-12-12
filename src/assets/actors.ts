@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { characters } from './manifest'
 import { Forge, amber, blood, bone, cab, coal, cyan, iron, jackal, random, release, rust, steel, type Point } from './forge'
 
 export type Kind = 'hero'|'runner'|'amp'|'tank'|'boss'
@@ -6,6 +8,68 @@ const scales={hero:1,runner:.97,amp:1.08,tank:1.24,boss:2.8}
 const hide=0x241e22, leather=0x322b2c, denim=0x344256
 const parts=new Map<string,T.BufferGeometry>()
 const refs=new Map<Kind,number>()
+
+// Keep the five small CPU meshes, but never share an animated bone tree.
+const cast = new Map<Kind, T.SkinnedMesh>()
+const pending = new Map<Kind, Promise<void>>()
+export async function loadCast(kind?: Kind) {
+  const loader = new GLTFLoader()
+  await Promise.all(characters.filter(spec => !kind || spec.id === kind).map(({id,url}) => {
+    if (cast.has(id)) return
+    if (!pending.has(id)) {
+      const request = loader.loadAsync(url).then(gltf => {
+        const mesh = gltf.scene.getObjectByName(id)
+        if (!(mesh instanceof T.SkinnedMesh) || !mesh.geometry.hasAttribute('color')) {
+          throw new Error('Malla sin esqueleto o color')
+        }
+        cast.set(id, mesh)
+      }).catch(() => {
+        console.warn('Modelo de respaldo activo', id)
+      }).finally(() => pending.delete(id))
+      pending.set(id, request)
+    }
+    return pending.get(id)
+  }))
+}
+
+function duplicateRig(template:T.SkinnedMesh) {
+  const root = template.skeleton.getBoneByName('hips')!.clone()
+  const bones = template.skeleton.bones.map(bone => root.getObjectByName(bone.name) as T.Bone)
+  return { bones, geometry:template.geometry }
+}
+
+function outfit(kind:Kind, spine:T.Bone) {
+  const f = new Forge()
+  if (kind === 'hero') {
+    jackal(f, [0, .261, .199], .352)
+  } else if (kind === 'amp' || kind === 'boss') {
+    for(const s of [-1,1]){
+      cab(f,rust,[s*.415,.501,0],kind==='boss'?.369:.283,-1)
+      for(let i=0;i<2;i++){
+        const x=s*(.377+i*.083)
+        f.pipe(steel,[x,.517,.106],[x,.852-i*.065,.126],.033)
+        f.pipe(coal,[x,.85-i*.065,.126],[x,.865-i*.065,.126],.027)
+      }
+    }
+    if(kind==='boss'){
+      for (const side of [-1,1]) {
+        chain(f,side*.283,.49,-.137,side)
+        for (let i=0;i<5;i++) {
+          const y=.14+i*.059
+          f.pipe(iron,[side*.013,y,-.284],[side*.142,y+.029,-.251],.014,.021)
+          f.pipe(steel,[side*.142,y+.029,-.251],[side*.246,y+.044,-.118],.021,.015)
+        }
+      }
+      f.pipe(iron,[0,.093,-.277],[0,.478,-.266],.023)
+    }
+  } else if (kind === 'tank') {
+    for(const s of [-1,1]){
+      f.oval(rust,[s*.297,.472,0],[.157,.12,.161])
+      for(let i=0;i<4;i++)f.pipe(steel,[s*.32,.53,.062*i-.09],[s*.411,.67,.083*i-.12],.025,.001)
+    }
+  } else return
+  spine.add(f.mesh())
+}
 
 function chain(f:Forge,x:number,y:number,z:number,side:number){
   for(let i=0;i<13;i++){
@@ -181,7 +245,8 @@ interface Pose {
 }
 
 export function createActor(kind:Kind){
-  const {bones,geometry}=sculpt(kind)
+  const template=cast.get(kind)
+  const {bones,geometry}=template?duplicateRig(template):sculpt(kind)
   refs.set(kind,(refs.get(kind)??0)+1)
   const far=kind==='hero'||kind==='boss'?geometry:(parts.get(kind+'-far')??sculpt(kind,true).geometry)
   const root=new T.Group()
@@ -189,13 +254,15 @@ export function createActor(kind:Kind){
   const body=new T.SkinnedMesh(geometry,new T.MeshStandardMaterial({
     vertexColors:true,metalness:.15,roughness:.65,side:T.DoubleSide,
   }))
-  body.add(bones[0])
+  const hips=bones.find(b=>b.name==='hips')!
+  body.add(hips)
   body.bind(new T.Skeleton(bones))
   body.castShadow=body.receiveShadow=true
   body.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.74)
   body.scale.setScalar(scales[kind])
   root.add(body)
   const byName=Object.fromEntries(bones.map(b=>[b.name,b]))
+  if(template)outfit(kind,byName.spine)
   const hero=kind==='hero'
   const gear=hero?[tool(0),tool(1),tool(2)]:[]
   if(hero) byName.elbow1.add(...gear)
@@ -268,8 +335,8 @@ export function createActor(kind:Kind){
     body.material.dispose()
     glow.dispose()
     body.removeFromParent()
-    bones[0].removeFromParent()
-    release(bones[0])
+    hips.removeFromParent()
+    release(hips)
     release(root)
     const count=(refs.get(kind)??1)-1
     refs.set(kind,count)

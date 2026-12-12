@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { createActor } from '../assets/actors'
+import { createActor, loadCast } from '../assets/actors'
 import { skull } from '../assets/manifest'
 import { Forge, amber, blood, cab, coal, cyan, iron, random, release, rust, steel } from '../assets/forge'
 import { ground, TOWERS } from './map'
@@ -222,13 +222,13 @@ export async function createWorld(scene:T.Scene){
   const group=new T.Group()
   const halo=radial()
   const stagePromise=stage(group,halo)
-  const {gate,sun}=landscape(group)
+  const {gate,sun}=await landscape(group)
   const towers=TOWERS.map(tower)
   group.add(...towers.map(t=>t.group))
   scene.fog=new T.FogExp2(0xd87e53,.0084)
   scene.add(group)
   const updateFx=particles(group,halo)
-  const updateStage=await stagePromise
+  const [updateStage]=await Promise.all([stagePromise,loadCast()])
   const main=createActor('hero'),hero=main.root
   group.add(hero)
   const shadowMat=new T.MeshBasicMaterial({map:halo,color:0x150e12,transparent:true,opacity:.93,depthWrite:false})

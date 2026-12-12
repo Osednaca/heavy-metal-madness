@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { createActor, type Kind } from '../assets/actors'
+import { createActor, loadCast, type Kind } from '../assets/actors'
 
 export function mount(canvas: HTMLCanvasElement, reduced: boolean) {
   const renderer = new T.WebGLRenderer({canvas, alpha:true, antialias:true})
@@ -12,7 +12,7 @@ export function mount(canvas: HTMLCanvasElement, reduced: boolean) {
   scene.add(sun,rim,new T.HemisphereLight(0xfff0df,0x755655,1.7))
 
   let actor:ReturnType<typeof createActor>
-  let last=0, frame=0
+  let last=0, frame=0, generation=0
   canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
   canvas.onpointermove=e=>{
     if(canvas.hasPointerCapture(e.pointerId)) actor.root.rotation.y+=e.movementX*.02
@@ -41,8 +41,18 @@ export function mount(canvas: HTMLCanvasElement, reduced: boolean) {
       const height=box.max.y-box.min.y
       camera.position.set(0,box.min.y+height/2,height*1.97)
       if(!frame)draw(performance.now())
+      const token = ++generation
+      void loadCast(kind).then(() => {
+        if(token !== generation)return
+        const angle = actor.root.rotation.y
+        actor.dispose()
+        actor = createActor(kind)
+        actor.root.rotation.y = angle
+        scene.add(actor.root)
+      })
     },
     dispose(){
+      generation++
       cancelAnimationFrame(frame)
       actor?.dispose()
       renderer.dispose()
