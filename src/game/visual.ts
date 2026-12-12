@@ -7,6 +7,7 @@ import { ground, TOWERS } from './map'
 import { landscape, truss } from './visualLand'
 import { defenseZone } from './defense'
 import { combatFx } from './combatFx'
+import { anticipation, attackFx } from './attackFx'
 import type { GameEvent, Simulation, Pickup, Enemy } from './simulation'
 
 type Bands={bass:number;mid:number;high:number}
@@ -243,22 +244,7 @@ export async function createWorld(scene:T.Scene){
   const heroShadow=shadow()
   const enemies=new Map<Enemy,{actor:ReturnType<typeof createActor>;blob:T.Mesh}>()
   const packs:ReturnType<typeof supply>[]=[]
-  const lanes:T.Mesh[]=[]
-  const stripe=new T.PlaneGeometry(1,1)
-  const danger=new T.MeshBasicMaterial({color:0xff2411,transparent:true,opacity:.38,depthWrite:false,side:T.DoubleSide})
-  const rings:T.Mesh<T.RingGeometry,T.MeshBasicMaterial>[]=[]
-  function ring(i:number,x:number,y:number,z:number,r:number,color:number){
-    if(!rings[i]){
-      rings[i]=new T.Mesh(new T.RingGeometry(.943,1,64),new T.MeshBasicMaterial({transparent:true,opacity:.82,side:T.DoubleSide,depthWrite:false,toneMapped:false}))
-      rings[i].rotation.x=-Math.PI/2
-      group.add(rings[i])
-    }
-    const m=rings[i]
-    m.visible=true
-    m.position.set(x,y+.083,z)
-    m.scale.setScalar(Math.max(.12,r))
-    m.material.color.setHex(color)
-  }
+  const updateAttacks=attackFx(group,halo)
   function update(sim:Simulation,dt:number,bands:Bands,time:number,events:GameEvent[],reduced=false){
     const p=sim.player
     gate.visible=!sim.towers.every(Boolean)
@@ -281,7 +267,7 @@ export async function createWorld(scene:T.Scene){
         enemies.delete(e)
       }
     }
-    let i=0,charges=0
+    updateAttacks(sim,reduced)
     for(const e of sim.enemies){
       if(!enemies.has(e)){
         const actor=createActor(e.kind)
@@ -293,27 +279,10 @@ export async function createWorld(scene:T.Scene){
       actor.root.rotation.y=-e.yaw
       if(e.kind==='boss'&&sim.stage==='intro')actor.root.position.y+=Math.max(0,sim.intro-2.37)**2*12
       actor.distance(Math.hypot(e.x-p.x,e.z-p.z))
-      actor.update(dt,{...e,hit:e.hit*(reduced?.14:.46),bass:bands.bass})
+      actor.update(dt,{...e,reduced,anticipation:anticipation(e),hit:e.hit*(reduced?.14:.46),bass:bands.bass})
       blob.position.set(e.x,e.y+.02,e.z)
       blob.scale.setScalar(e.kind==='boss'?3.7:1)
-      if(e.state==='windup'){
-        ring(i++,e.x,e.y,e.z,e.attack==='slam'?(e.kind==='boss'?7:4.5):1.34,0xff3d20)
-        if(e.attack==='charge'){
-          if(!lanes[charges]){
-            lanes[charges]=new T.Mesh(stripe,danger)
-            group.add(lanes[charges])
-          }
-          const lane=lanes[charges++],length=e.kind==='boss'?17:4
-          lane.visible=true
-          lane.rotation.set(-Math.PI/2,-e.yaw,0,'YXZ')
-          lane.scale.set(e.kind==='boss'?3.5:1.5,length,1)
-          lane.position.set(e.x+Math.sin(e.yaw)*length/2,e.y+.072,e.z-Math.cos(e.yaw)*length/2)
-        }
-      }
     }
-    for(;charges<lanes.length;charges++)lanes[charges].visible=false
-    for(const w of sim.waves)if(w.radius>0)ring(i++,w.x,w.y,w.z,w.radius,0xff7333)
-    for(;i<rings.length;i++)rings[i].visible=false
     sim.pickups.forEach((item,n)=>{
       if(!packs[n]){
         packs[n]=supply(item)

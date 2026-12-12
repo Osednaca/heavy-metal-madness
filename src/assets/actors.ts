@@ -12,6 +12,11 @@ const refs=new Map<Kind,number>()
 // Keep the five small CPU meshes, but never share an animated bone tree.
 const cast = new Map<Kind, T.SkinnedMesh>()
 const pending = new Map<Kind, Promise<void>>()
+
+// Read-only rig template. Debris must outlive the corresponding detached actor.
+export function fractureSource(kind: Exclude<Kind, 'hero'>) {
+  return { body: cast.get(kind), scale: scales[kind] }
+}
 export async function loadCast(kind?: Kind) {
   const loader = new GLTFLoader()
   await Promise.all(characters.filter(spec => !kind || spec.id === kind).map(({id,url}) => {
@@ -249,9 +254,77 @@ function tool(n:number){
   return mesh
 }
 
+// Four exhausts share one dynamic strip mesh, mounted on the same bone as the cabinets.
+function exhaust(spine:T.Bone) {
+  const sides=7, levels=5, sparks=8
+  const geometry=new T.BufferGeometry()
+  const count=4*(sides*levels+sparks*3)
+  const points=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage)
+  const colors=new T.BufferAttribute(new Float32Array(count*4),4)
+  const palette=[0xfff8c7,0xffda56,0xff7108,0xff2008,0x8a0e06].map(c=>new T.Color(c))
+  const alpha=[1,.96,.86,.56,0]
+  const indices:number[]=[]
+  let n=0
+  for(let i=0;i<4;i++) {
+    for(let layer=0;layer<levels;layer++) for(let j=0;j<sides;j++) {
+      const c=palette[layer]
+      colors.setXYZW(n,c.r,c.g,c.b,alpha[layer])
+      const next=j===sides-1?n+1-sides:n+1
+      if(layer)indices.push(n-sides,next-sides,n,n,next-sides,next)
+      n++
+    }
+    for(let j=0;j<sparks;j++) {
+      colors.setXYZW(n,1,.04,0,0)
+      colors.setXYZW(n+1,1,.39,.03,1)
+      colors.setXYZW(n+2,1,.83,.27,1)
+      indices.push(n,n+1,n+2)
+      n+=3
+    }
+  }
+  geometry.setIndex(indices)
+  geometry.setAttribute('position',points)
+  geometry.setAttribute('color',colors)
+  const material=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide})
+  material.forceSinglePass=true
+  const mesh=new T.Mesh(geometry,material)
+  mesh.name='exhaust'
+  mesh.frustumCulled=false
+  spine.add(mesh)
+  return (enabled:boolean,time:number,power:number,reduced:boolean)=>{
+    mesh.visible=enabled
+    if(!enabled)return
+    const {cos,sin,PI}=Math
+    const phase=reduced?0:time*5
+    if(reduced)power=0
+    n=0
+    for(let i=0;i<4;i++){
+      const side=i<2?-1:1, outer=i%2
+      const x=side*(.377+outer*.083), y=.857-outer*.065
+      const height=(.28+.32*power-.095*outer)*(reduced?.64:1)
+      for(let layer=0;layer<levels;layer++) for(let j=0;j<sides;j++) {
+        const f=layer/(levels-1), angle=j*PI*2/sides
+        const s=sin(phase+i*3+f*6+angle*2)
+        const r=.031*(1-f*f)*(1+f*(.4+s*.43))
+        const h=f*height*(1+.26*s)
+        points.setXYZ(n++,x+cos(angle)*r+side*h*h*.58,y+h,.126+sin(angle)*r+h*h*(.25+power))
+      }
+      for(let j=0;j<sparks;j++){
+        const t=(phase*.11+j*.381+i*.25)%1
+        const u=x+side*t*(.17+.14*cos(j)), v=y+height*(.44+t), z=.126+t*t*.3
+        const width=reduced?0:.011*(1-t)
+        points.setXYZ(n++,u,v-.075,z)
+        points.setXYZ(n++,u-width,v,z)
+        points.setXYZ(n++,u+width,v,z)
+      }
+    }
+    points.needsUpdate=true
+  }
+}
+
 interface Pose {
   speed?:number; weapon?:number; fire?:number; reload?:number; dodge?:number; hit?:number
   state?:string; phase?:number; pitch?:number; bass?:number; dead?:boolean
+  attack?:string; anticipation?:number; reduced?:boolean
 }
 
 export function createActor(kind:Kind){
@@ -287,17 +360,11 @@ export function createActor(kind:Kind){
       byName.skull.add(eye)
     }
   }
-  const reactor=new T.Group()
+  const jets=kind==='boss'?exhaust(byName.spine):undefined
   if(kind==='boss'){
     const core=new T.Mesh(new T.IcosahedronGeometry(.138,1),glow)
     core.position.set(0,.247,-.149)
     byName.spine.add(core)
-    for(const s of [-1,1]){
-      const plume=new T.Mesh(new T.ConeGeometry(.07,.354,7),glow)
-      plume.position.set(s*.377,1.015,.126)
-      reactor.add(plume)
-    }
-    byName.spine.add(reactor)
   }
   const mixer=new T.AnimationMixer(body)
   const breath=new T.AnimationClip('respirar',2.6,[
@@ -305,35 +372,48 @@ export function createActor(kind:Kind){
     new T.NumberKeyframeTrack('skull.position[y]',[0,1.3,2.6],[.534,.549,.534]),
   ])
   mixer.clipAction(breath).play()
-  let stride=0, movement=0, fall=0
+  let stride=0, movement=0, fall=0, brace=0, strike=0
   function update(dt:number,p:Pose={}){
     mixer.update(dt)
     movement=T.MathUtils.damp(movement,Math.min((p.speed??0)/3,1),14,dt)
     stride+=dt*(6+Math.min(8,p.speed??0))/(kind==='boss'?1.5:1)
     const walk=Math.sin(stride)*movement
     const warn=p.state==='windup',attack=p.state==='attack',aim=hero&&p.weapon!==undefined
+    const charge=p.attack==='charge', slam=p.attack==='slam'
+    brace=T.MathUtils.damp(brace,warn?.24+.76*(p.anticipation??1):0,attack?32:11,dt)
+    strike=T.MathUtils.damp(strike,attack?1:0,attack?32:12,dt)
     const recoil=Math.min(1,(p.fire??0)*6), hit=Math.min(1,(p.hit??0)*8)
     const down=p.dead||p.state==='dead'
     fall=T.MathUtils.damp(fall,down?1:0,down?4:80,dt)
     body.rotation.x=-1.48*fall
-    byName.hips.position.y=.92-.055*Math.abs(walk)-((p.dodge??0)>0?.23:0)
-    byName.spine.rotation.x=warn?.22:attack?-.57:-.128*movement+hit*.18
-    byName.spine.rotation.y=walk*.132+(aim?.16:0)
-    byName.skull.rotation.x=(p.pitch??0)*.5+(warn?.24:0)
+    // Load the leading shoulder for a charge. The stomp recoils upright before striking down.
+    const crouch=charge?.16*brace+.08*strike:slam?.19*strike:.06*brace
+    byName.hips.position.y=.92-.055*Math.abs(walk)-((p.dodge??0)>0?.23:0)-crouch
+    byName.spine.rotation.x=-.128*movement+hit*.18+(charge?-.54*brace-.63*strike:.26*brace-(slam?.99:.32)*strike)
+    byName.spine.rotation.y=walk*.132+(aim?.16:0)+(charge?.48*brace+.28*strike:0)
+    byName.skull.rotation.x=(p.pitch??0)*.5+(charge?.38*(brace+strike):.22*brace)
     for(const s of [-1,1]){
       byName['thigh'+s].rotation.x=s*walk*.63+.08
       byName['boot'+s].rotation.x=-.1-Math.max(0,Math.cos(stride)*s)*movement*.76
       const arm=byName['arm'+s], elbow=byName['elbow'+s]
-      arm.rotation.x=aim?.59+(p.pitch??0)+recoil*.22:warn?2.44:attack?1.51:.14-s*walk*.47
-      arm.rotation.z=s*(aim?.008:warn?.82:.14)
+      arm.rotation.x=aim?.59+(p.pitch??0)+recoil*.22:.14-s*walk*.47
+      arm.rotation.z=s*(aim?.008:.14)
       arm.rotation.y=aim?(s===1?-.119:-.81):0
       elbow.rotation.x=aim?.98+(p.reload?-.65:0):.22
+      if(!hero||warn){
+        byName['thigh'+s].rotation.x+=crouch*(3+s)
+        byName['boot'+s].rotation.x-=crouch*6
+        arm.rotation.x+=charge?(s===1?1.33:-.72)*(brace+strike):
+          slam?2.54*brace+.81*strike:.44*brace+1.55*strike
+        arm.rotation.z+=s*(charge?.34*brace:slam?.36*brace:1.18*brace+.41*strike)
+        elbow.rotation.x+=charge?(s===1?1.36:.56)*(brace+strike):.39*brace
+      }
       if(aim&&p.weapon===0&&s===1) arm.rotation.x+=recoil*1.39
     }
     gear.forEach((g,i)=>g.visible=i===p.weapon)
     body.material.emissive.setHex(warn?0xff3711:0xffbe80)
-    body.material.emissiveIntensity=hit*.43+(warn?.24:0)
-    reactor.visible=p.phase===2
+    body.material.emissiveIntensity=hit*.43+(warn?.13*brace:0)
+    jets?.(p.phase===2,stride,charge?strike+.46*brace:.23*brace,!!p.reduced)
     glow.color.setHex(kind==='boss'?amber:cyan).multiplyScalar(1.45+(p.bass??0)*1.9)
   }
   update(0)
