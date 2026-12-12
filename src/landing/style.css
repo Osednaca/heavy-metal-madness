@@ -98,5 +98,5 @@ footer{bottom:clamp(18px,4.6vh,58px)}
   .tag{margin-bottom:1%}.mobile{font-size:11px;margin:0}
   .record{transform:scale(.78);transform-origin:left}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
 .reduced #embers{display:none}

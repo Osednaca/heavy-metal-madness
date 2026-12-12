@@ -54,6 +54,11 @@ with sync_playwright() as pw:
         click("play")
         page.get_by_text("Sin escenario 3D").wait_for()
         click("home")
+        page.set_viewport_size({"width":390,"height":844})
+        click("trailer")
+        page.wait_for_function("document.querySelector('video')?.currentTime>0")
+        assert page.locator('video').evaluate("v=>v.duration>=25 && v.duration<=30")
+        click("close")
         print("Front OK",errors)
         assert not errors
     if suite in ("all","game"):
@@ -95,6 +100,7 @@ with sync_playwright() as pw:
         click("home")
         assert diag() is None
         click("trailer")
+        click("live")
         page.locator("#cinema:visible").wait_for()
         page.wait_for_timeout(800)
         click("skip")

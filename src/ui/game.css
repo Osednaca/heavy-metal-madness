@@ -11,6 +11,10 @@ h3{font-size:clamp(24px,2.8vw,44px)}
 #panel .primary{margin:1em 0 .55em -.22em}
 #modal{position:fixed;background:radial-gradient(ellipse at top right,#3d1b10,#150f0c 55%);color:var(--paper);border:1px solid #8a6352;border-top:4px solid var(--fire);padding:clamp(24px,4vw,70px);width:min(92vw,640px);overflow:auto}
 #modal::backdrop{background:#060406de}
+#modal:has(video){width:min(94vw,130vh,1280px);padding:clamp(14px,2.2vw,34px)}
+#details video{display:block;width:100%;max-height:66vh;background:#000;aspect-ratio:16/9}
+#modal:has(video) h2{font-size:clamp(24px,2.4vw,42px)}
+#modal:has(video) .menu-item{font-size:clamp(15px,1.2vw,22px);margin-top:10px}
 #modal .close{position:absolute;right:8px;top:9px;padding:10px;z-index:1}
 #modal .close svg{fill:none}
 #panel{animation:appear .32s ease-out}
@@ -50,13 +54,16 @@ kbd{font:inherit;border:1px solid #fff8;padding:3px 6px;margin-left:6px}
 .meter i{display:block;background:#ff4e27;height:100%;transform-origin:left;transition:transform .15s}
 .vital,.loadout{bottom:5vh;font-size:clamp(20px,1.95vw,36px)}
 .vital{width:17vw}
+.critical .vital{color:#ff692d}
+.critical .vital .meter i{background:#ff3823}
 .vital .meter i{background:repeating-linear-gradient(90deg,#fff4d4 0 calc(10% - 2px),transparent calc(10% - 2px) 10%)}
 .loadout span{font-size:.8em}
 #hud .reticle{left:50%;top:50%;width:5px;height:5px;background:white;box-shadow:0 0 3px #000;transform:translate(-50%,-50%)}
 .reticle:before,.reticle:after{position:absolute;content:'';background:linear-gradient(to right,#fff 24%,transparent 24% 76%,#fff 76%);width:34px;height:2px;top:1px;left:-15px;filter:drop-shadow(0 1px 1px black)}
 .reticle:after{transform:rotate(90deg)}
 .reticle.hit{rotate:45deg;background:var(--fire)!important}
-#prompt,#caption{bottom:21%;background:#0e0a08dc;padding:.5em 1em;font-size:clamp(15px,1.55vw,26px)}
+#prompt,#caption{bottom:21%;background:#0e0a08dc;padding:.5em 1em;font-size:clamp(15px,1.55vw,26px);white-space:pre-wrap}
+#prompt{border-left:3px solid var(--fire)}
 #caption{bottom:10%}
 @media(max-height:780px){#screen{padding-block:3vh}#panel h2{font-size:clamp(40px,9vh,74px)}#panel .menu-item{font-size:clamp(18px,3.2vh,26px);min-height:37px;padding:.32em 0}#panel .primary{margin-block:.6em .35em}}
 @media(max-width:650px){#details label{font-size:14px}#screen{padding:5vh 5vw}.menu-item{font-size:20px}}

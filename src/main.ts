@@ -15,6 +15,7 @@ try{ Object.assign(settings,JSON.parse(localStorage.getItem('hmm-video')||'{}'))
 let engine:Engine|undefined
 let view='home', summary='', checkpoint=false, campaign=false
 let viewer:ReturnType<typeof import('./landing/viewer').mount>|undefined
+let resumeAfterVideo=false
 let timer=0
 
 function configure(){
@@ -133,9 +134,31 @@ function dialog(title:string,html:string){
   modal.showModal()
 }
 modal.onclose=()=>{
+  const video=details.querySelector('video')
+  if(video){
+    video.pause()
+    if(resumeAfterVideo && !audio.playing)audio.toggle()
+    resumeAfterVideo=false
+  }
   viewer?.dispose()
   viewer=undefined
   details.replaceChildren()
+}
+function trailer(){
+  resumeAfterVideo=audio.playing
+  if(resumeAfterVideo)audio.toggle()
+  dialog('Tráiler',`<video playsinline controls aria-label="Tráiler de Heavy Metal Madness"></video>
+    <output></output><button data-do="live" class="menu-item">Vista previa en tiempo real</button>`)
+  const video=details.querySelector('video')!
+  video.muted=audio.muted
+  video.volume=audio.levels.master*audio.levels.music
+  video.onerror=()=>{
+    video.hidden=true
+    details.querySelector('output')!.textContent='El vídeo no se pudo reproducir. Prueba la vista 3D.'
+  }
+  const mp4=video.canPlayType('video/mp4; codecs="avc1.64001f, mp4a.40.2"')
+  video.src=import.meta.env.BASE_URL+(mp4?'trailer.mp4':'trailer.webm')
+  void video.play().catch(()=>{ /* Native controls remain available. */ })
 }
 function options(){
   const range=(name:string,title:string,min:number,max:number)=>`<label>${title}<input type="range" name="${name}" min="${min}" max="${max}" step=".05"></label>`
@@ -195,7 +218,8 @@ async function copy(feedback:boolean){
   timer=window.setTimeout(()=>notice.textContent='',4500)
 }
 const actions:Record<string,()=>void>={
-  home:front, play:()=>load('fly'),trailer:()=>load('trailer'),skip:()=>engine?.skip(),
+  home:front, play:()=>load('fly'),trailer,skip:()=>engine?.skip(),
+  live:()=>{modal.close();void load('trailer')},
   radio:()=>radio(),menu:()=>{audio.setScene('menu');menu()},settings:options,
   campaign:()=>play('campaign'),start:()=>play('start'),resume:()=>play('resume'),retry:()=>play('retry'),
   close:()=>modal.close(),cast:characters,link:()=>copy(false),copy:()=>copy(true),

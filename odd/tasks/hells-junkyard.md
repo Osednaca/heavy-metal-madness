@@ -11,7 +11,7 @@ ODD directo delegado por mapeo/preparación y varios archivos en cada unidad. Pr
 - [x] B Crear escenario 3D, modelos y efectos con recursos propios. Delegada por módulos y arte. Verificar geometría, animación y compilación, luego capturas en E.
 - [x] C Integrar audio original y Metal Radio. Delegada por módulos y pruebas. Comprobar bandas, playlist, privacidad y recuperación.
 - [x] D Conectar motor, cámara, controles, portada, HUD, visor, tráiler y menús. Delegada por módulos. Comprobar build, flujos, teclado y móvil.
-- [ ] G Mejorar atrezzo y personajes en Blender local por solicitud del usuario. Delegada por exportación, integración, arte y QA. Verificar GLB, animación, capturas y presupuesto.
+- [x] G Mejorar atrezzo y personajes en Blender local por solicitud del usuario. Delegada por exportación, integración, arte y QA. Verificar GLB, animación, capturas y presupuesto.
 - H Cancelada por el usuario al agotarse su plan. No reintentar Meshy. Cuenta Meshy conectada autorizada solo por texto hasta 200 créditos sin compras. 100 disponibles. Piloto T2.5 completado #01a26b8a-bf98-731a-bdca-7701589961e1, cargo 5, saldo 95. El plan bloquea la descarga, sin GLB ni rig accesible. El usuario confirmó seguir con Blender local y terminar la demo. Sin más operaciones en Meshy.
 - [ ] I Capturar y montar 28 segundos de juego real y audio propio. Delegada por grabación, montaje, integración y QA. Comprobar reproducción móvil y escritorio, conservar vista en motor.
 - [ ] E Validar en navegador la distribución estática, corregir problemas, medir y documentar controles, activos, capturas y limitaciones. Delegada por pruebas y documentación. Verificar typecheck, Vitest, build y Playwright.
@@ -26,4 +26,6 @@ D · 196f44a (+1444) 3/3 de controles, build y python tools/verify.py en preview
 
 F · 7bd4bc6 (+264) 31/31 Vitest, typecheck, build y verificación Playwright correctos. Victoria simulada III/I/II más jefe tras 24 oleadas con entradas normales. Ruta rápida ganada en navegador hasta victoria en 84,5 s.
 
-Progreso 5038 líneas. Siguiente G y H en el alcance autorizado, después E.
+G · 6e329e0 (+701) Blender 5.2.2 local. Cinco GLB con once huesos y dos niveles de detalle de coche. Vitest de personajes 10/10, typecheck, Playwright y respaldo de automóvil verificados.
+
+Progreso 5739 líneas. Siguiente I y E.
