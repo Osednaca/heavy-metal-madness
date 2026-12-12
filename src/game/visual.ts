@@ -275,6 +275,8 @@ export async function createWorld(scene:T.Scene){
         enemies.set(e,{actor,blob:shadow()})
       }
       const {actor,blob}=enemies.get(e)!
+      actor.root.visible=blob.visible=e.state!=='dead'
+      if(!actor.root.visible)continue
       actor.root.position.set(e.x,e.y,e.z)
       actor.root.rotation.y=-e.yaw
       if(e.kind==='boss'&&sim.stage==='intro')actor.root.position.y+=Math.max(0,sim.intro-2.37)**2*12

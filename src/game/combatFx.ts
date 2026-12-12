@@ -1,12 +1,15 @@
 import * as T from 'three'
 import { amber, cyan, random, steel } from '../assets/forge'
 import { ground } from './map'
+import { wreckage } from './fracture'
 import { WEAPONS, type GameEvent, type Simulation } from './simulation'
 
 // Each batch owns a circular pool. The world releases all five meshes and the shared halo.
 function batch(parent: T.Group, name: string, capacity: number, geometry: T.BufferGeometry, material: T.Material) {
   const mesh = new T.InstancedMesh(geometry, material, capacity)
   mesh.name = name
+  // Sort all bursts consistently even when their first bounding spheres differ.
+  mesh.renderOrder = name === 'sparks' ? 2 : name === 'light' ? 1 : 0
   mesh.visible = mesh.frustumCulled = false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   parent.add(mesh)
@@ -47,6 +50,26 @@ function batch(parent: T.Group, name: string, capacity: number, geometry: T.Buff
 const pose = new T.Object3D(), tint = new T.Color(), zAxis = new T.Vector3(0, 0, 1)
 const hot = 0xffedb3, arc = 0x9dffff, denim = 0x456391
 
+// A torn corona of upward peeling tongues at the enemy's feet.
+function corona() {
+  const rand = random(344)
+  const points: number[] = [], colors: number[] = []
+  for (let i = 0; i < 23; i++) {
+    const a = i * 2 * Math.PI / 23
+    const r = .57 + rand() * .48
+    for (const [angle, radius, y, value] of [
+      [a, .29, .03, 1], [a + .21, .32, 0, .95], [a + .16, r, rand() * .3 + .04, .54],
+    ]) {
+      points.push(Math.sin(angle) * radius, y, Math.cos(angle) * radius)
+      colors.push(value, value, value)
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  return geo
+}
+
 // A bent, torn sliver with differently lit faces.
 function scrap() {
   const geo = new T.BufferGeometry()
@@ -65,15 +88,18 @@ export function combatFx(parent: T.Group, halo: T.Texture, hero: T.Group) {
   const streaks = batch(parent, 'sparks', 128, new T.OctahedronGeometry(), new T.MeshBasicMaterial(solid))
   const chips = batch(parent, 'scrap', 48, scrap(),
     new T.MeshStandardMaterial({ side: T.DoubleSide, flatShading: true, metalness: .28, roughness: .49 }))
-  const ringMaterial = new T.MeshBasicMaterial(solid)
-  const rings = batch(parent, 'shock', 6, new T.RingGeometry(.966, 1, 48).rotateX(-Math.PI / 2),
-    ringMaterial)
+  const flare = new T.MeshBasicMaterial({ ...additive, side: T.DoubleSide, vertexColors: true })
+  flare.forceSinglePass = true
+  const flares = batch(parent, 'shock', 6, corona(), flare)
   const card = new T.PlaneGeometry()
   const dust = batch(parent, 'dust', 40, card, new T.MeshBasicMaterial({
     map: halo, transparent: true, depthWrite: false, opacity: .44, toneMapped: false,
   }))
-  const glow = batch(parent, 'light', 12, card, new T.MeshBasicMaterial({ ...additive, map: halo, opacity: .55 }))
-  const batches = [streaks, chips, rings, dust, glow]
+  const glow = batch(parent, 'light', 24, card, new T.MeshBasicMaterial({ ...additive, map: halo, opacity: .55 }))
+  const batches = [streaks, chips, flares, dust, glow]
+  const fracture = wreckage(parent, halo)
+  const reactor = new T.Vector3()
+  let overload = 0
   const hand = hero.getObjectByName('elbow1')
   const rand = random(1987)
   const at = new T.Vector3(), tip = new T.Vector3(), target = new T.Vector3()
@@ -108,10 +134,41 @@ export function combatFx(parent: T.Group, halo: T.Texture, hero: T.Group) {
     puff(center, scale * .85, quiet ? 1 : 3)
   }
 
+  function detonate(center: T.Vector3, scale: number, boss: boolean) {
+    const count = boss ? 34 : 22
+    glow.emit(center, 0xff6415, .4, 2.05 * scale)
+    glow.emit(center, hot, .28, .95 * scale)
+    for (let i = 0; i < count; i++) {
+      const angle = (i + rand()) * 2 * Math.PI / count
+      const p = streaks.emit(center, i % 3 ? 0xff8a1a : hot, .39 + rand() * .42, .012 + rand() * .01)
+      p.velocity.copy(side).multiplyScalar(Math.cos(angle))
+      p.velocity.y += Math.sin(angle) + .31
+      p.velocity.addScaledVector(dir.set(0, 0, 1).applyEuler(facing), rand() - .5)
+        .normalize().multiplyScalar((3.6 + rand() * 5.4) * scale)
+      p.position.addScaledVector(p.velocity, .038)
+      if (i % 2 === 0) {
+        const flame = glow.emit(p.position, i % 4 ? 0xff6818 : hot, .29 + rand() * .12, .21 + rand() * .34)
+        flame.velocity.copy(p.velocity).multiplyScalar(.62)
+      }
+    }
+  }
+
   function defeat(event: GameEvent, scale: number) {
     const floor = at.set(event.x, event.y + .09, event.z)
-    rings.emit(floor, cyan, .48, (quiet ? .85 : 1.91) * scale)
-    if (!quiet) puff(floor, scale * 1.68, 4)
+    const boss = event.enemyKind === 'boss'
+    if (!quiet) {
+      flares.emit(floor, boss ? amber : cyan, .31, scale * 1.72)
+      detonate(target, scale, boss)
+      for (let i = 0; i < 6; i++) {
+        const angle = i * 2 * Math.PI / 6
+        const p = dust.emit(target, i % 2 ? 0x181523 : 0x685347, .54 + rand() * .26, 1.5 * scale)
+        p.velocity.set(Math.cos(angle), rand() + .34, Math.sin(angle)).multiplyScalar(scale * 1.8)
+      }
+      if (boss) {
+        reactor.copy(target)
+        overload = .25
+      }
+    }
     for (let i = 0; i < (quiet ? 3 : 13); i++) {
       const angle = rand() * 2 * Math.PI
       const p = chips.emit(target, i % 2 ? denim : steel, .61 + rand() * .35, (.061 + rand() * .075) * scale)
@@ -157,10 +214,17 @@ export function combatFx(parent: T.Group, halo: T.Texture, hero: T.Group) {
     const player = sim.player
     const reset = player !== lastPlayer || reduced !== quiet
     for (const pool of batches) pool.advance(reset ? Infinity : dt)
+    fracture(dt, events, reduced, reset, sim.towers.every(Boolean))
     lastPlayer = player
     quiet = reduced
     facing.set(player.pitch, -player.yaw, 0)
     side.set(1, 0, 0).applyEuler(facing)
+    if (reset) overload = 0
+    if (overload > 0 && (overload -= dt) <= 0) {
+      impact(reactor, 2.65, true)
+      detonate(reactor, 1.7, true)
+      puff(reactor, 3.65, 9)
+    }
     for (const [index, event] of events.entries()) {
       if (event.type === 'shotgun' || event.type === 'smg') fire(sim, event, events[index + 1])
       if (event.type !== 'hit' && event.type !== 'kill') continue
@@ -195,13 +259,11 @@ export function combatFx(parent: T.Group, halo: T.Texture, hero: T.Group) {
       pose.scale.set(1, .54, .17).multiplyScalar(p.radius * Math.min(1, fade * 3))
       tint.copy(p.color)
     })
-    ringMaterial.opacity = 0
-    rings.draw((p, fade) => {
+    flares.draw((p, fade) => {
       pose.position.copy(p.position)
-      pose.rotation.set(0, 0, 0)
+      pose.rotation.set(0, .32 * fade, 0)
       pose.scale.setScalar(p.radius * (1 - .81 * fade ** 3))
-      ringMaterial.opacity = Math.max(ringMaterial.opacity, fade * (quiet ? .45 : .84))
-      tint.copy(p.color)
+      tint.copy(p.color).multiplyScalar(.72 * fade ** 2)
     })
     dust.draw((p, fade) => {
       pose.position.copy(p.position).addScaledVector(p.velocity, p.duration - p.life)
@@ -210,7 +272,7 @@ export function combatFx(parent: T.Group, halo: T.Texture, hero: T.Group) {
       tint.copy(p.color)
     })
     glow.draw((p, fade) => {
-      pose.position.copy(p.position)
+      pose.position.copy(p.position).addScaledVector(p.velocity, p.duration - p.life)
       pose.rotation.copy(facing)
       pose.scale.setScalar(p.radius * (1.47 - .47 * fade))
       tint.copy(p.color).multiplyScalar(fade ** 2)
