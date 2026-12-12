@@ -7,7 +7,7 @@ ODD directo delegado por mapeo de más de cuatro archivos y preparación e imple
 - [x] S Integrar audio, carga diferida, mezcla, frase del jefe y cancelación. Delegado por reproductor, simulación, motor y pruebas. Verificar reproducción sin conexión externa ni interferir con la música.
 - [x] W Mejorar onda, aviso, embestida y poses. Delegado por escena, mallas, animación y pruebas. Verificar radios y dirección, legibilidad y modo reducido.
 - [x] D Reventar a los Malditos y al Coloso en piezas con caída y rebote en lugar de dejar un cuerpo entero. Delegado por geometría, eventos y pruebas. Comprobar reinicio, límite de cargas y variedad.
-- [ ] Q Verificar partida, sonido, capturas, rendimiento, tráiler y paquete local. Delegado por pruebas de juego y vídeo, cierre y documentación locales.
+- [x] Q Verificar partida, sonido, capturas, rendimiento, tráiler y paquete local. Delegado por pruebas de juego y vídeo, cierre y documentación locales.
 A · d2606cd (+252) Cuenta conectada de ElevenLabs. Una voz v4 y ocho tomas FX v2, 99,67 créditos según las generaciones. Se combinaron dos tomas de onda para conservar cuerpo grave y detalle. Ocho MP3 locales de 234 880 bytes en conjunto, picos iguales o inferiores a −2,3 dBTP y ataques en 0–5 ms. python tools/mix-samples.py --check correcto. Whisper small local corroboró la frase de 2258 ms en el original y la edición, con decodificación mediante FFmpeg por incompatibilidad inicial de PyAV. Corte A, RDD disabled/unmanaged.
 
 S · 3367ad5 (+451) 32/32 de audio y simulación y typecheck. python src/audio/verify.py --port 5261 --live verificó decodificación, voz una vez en la entrada, atenuación y restauración, niveles e independencia de la lista privada. La prueba combinada agotó el tiempo durante cambios de Vite y pasó en repetición estable. Corte S, RDD disabled/unmanaged.
@@ -16,4 +16,6 @@ W · 788f4e2 (+626) El corte mantiene juntos malla, poses y banco de pruebas. Se
 
 D · a85e98d (+392) Se ocultan cuerpo y sombra originales, 13 grupos con giro, gravedad, rebote contra terreno y coberturas y caída secundaria del Coloso. 11/11 pruebas y typecheck. 40 fotogramas inspeccionados en Chromium, 4 modelos y movimiento reducido. Las colisiones aproximan el volumen de cada trozo y no afectan al jugador. Se conservó la prueba de rebotes con la malla. Corte D, RDD disabled/unmanaged.
 
-Progreso 1721 líneas. Siguiente Q.
+Q · ff3f615 (+180) Corte Q, RDD disabled/unmanaged. 61/61 de Vitest, TypeScript, build con aviso por módulo diferido de Rapier, informe auditado y Playwright en Chromium y Chrome. Se repitió la primera torre sin E (9,1 a 23,4 s), victoria en partida rápida a los 76,2 s sin reintentos. Se registraron los ocho sonidos, incluida una locución. Tráiler de 28 s, 672 cuadros MP4/WebM y frase confirmada localmente también sobre la música. Entrada en Vega 8 a 1080p con media de 51,6 FPS y baja de 30,0 con codificador cerrado. Verificación de subdirectorio repetida con la transferencia del vídeo completa y sin errores. ZIP íntegro, 35 archivos idénticos a dist y 49 658 681 bytes. Pendientes escucha humana, teléfonos físicos, equipos distintos y sesiones prolongadas. Cadena local A > S > W > D > Q. Sin publicación.
+
+Progreso 1901 líneas. Siguiente jugar en http://127.0.0.1:4173/ y escuchar la mezcla en el equipo habitual.
