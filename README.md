@@ -11,6 +11,7 @@ Abre la URL del servidor en un PC con ratón, teclado, WebGL 2 y aceleración gr
 - En **Nueva partida**, sigue las flechas cian y entra en el círculo de una torre. La carga empieza sola. Quédate dentro hasta llenar la barra. Cada baja resta tres segundos y devuelve cuatro puntos de salud. Si sales del círculo, la cuenta se pausa hasta que vuelvas. Las torres tardan como máximo 30, 40 y 50 segundos dentro del área, en el orden que elijas. El juego guarda el avance al completar cada torre y al entrar en la arena durante esa partida.
 - Al llegar a **3/3**, las flechas cambian a ámbar. Síguelas y cruza la puerta bajo la calavera. Si estás en **Partida rápida**, pulsa E junto a cada torre para activarla de inmediato.
 - **Metal Radio** incluye tres instrumentales de ElevenLabs Music. Abre la radio con M para elegir una canción o deja activo **Seguir la partida** para cambiar de tema al entrar en combate y llegar al jefe. Puedes reproducir archivos del equipo. Los archivos y sus nombres permanecen en la sesión del navegador. El volumen de música se controla por separado de efectos y voz.
+- **El Coloso** anuncia su entrada con «¡Que tiemble el desierto!». Salta cuando la cresta de la onda se acerque a tus pies. En la segunda fase hay tres pulsos seguidos. Cuando aparezca un carril con flechas rojas, sal por un lado antes de la embestida. Los fragmentos de los enemigos derrotados son decorativos.
 - **Ajustes** permite regular la sensibilidad, los gráficos y la intensidad del escenario musical. El valor mínimo de Metal Sync desactiva la respuesta.
 
 | Acción | Control |
@@ -56,7 +57,7 @@ python tools/deployment.py
 
 - [Reglas, mapa y progresión](docs/simulation.md) y [cámara, controles y ciclo de vida](docs/engine.md).
 - [Arte y manifiesto](docs/art.md), [personajes](docs/cast.md), [vehículos](docs/wreck.md) y [efectos de combate](docs/effects.md). Los scripts de Blender se ejecutan fuera del navegador. Los GLB se incluyen en public/models.
-- [Música, voz y privacidad](docs/audio.md) y [captura del tráiler](docs/trailer.md).
+- [Música, voz y privacidad](docs/audio.md), [efectos y voz de ElevenLabs](docs/samples.md), [ataques del Coloso](docs/attacks.md) y [captura del tráiler](docs/trailer.md).
 - La portada se ilustró con la herramienta integrada de generación de imágenes a partir de una descripción original. El título y el lema están dibujados en SVG. La marca de Navium en la demo es una interpretación tipográfica. La interfaz usa fuentes instaladas en el dispositivo, sin redistribuirlas. La lámina del usuario se usó como guía visual y no forma parte de la distribución.
 - El código 3D usa [Three.js](public/licenses/three.txt) y [Rapier](public/licenses/rapier.txt). Se incluyen sus licencias MIT y Apache 2.0 respectivamente. No se incluyen modelos externos de Meshy, archivos de música personales ni credenciales.
 

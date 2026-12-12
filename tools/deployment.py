@@ -19,6 +19,8 @@ def check(browser, base):
     context = browser.new_context(viewport={"width":1366, "height":768})
     page = context.new_page()
     errors = []
+    clips = set()
+    page.on("response", lambda r: clips.add(r.url) if r.ok and r.url.startswith(base + "fx/") else None)
     page.on("request", lambda r: errors.append("outside mount") if not r.url.startswith(base) else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("response", lambda r: errors.append(r.status) if r.status >= 400 else None)
@@ -40,14 +42,23 @@ def check(browser, base):
         print("MP3", song)
     page.locator('[data-radio="auto"]').click()
     page.locator('[data-radio="close"]').click()
+    assert not clips, "Combat samples should load only when entering the 3D game"
     click("trailer")
-    page.wait_for_function("document.querySelector('video').currentTime > .1")
+    # Let the local HTTP server finish its transfer before dismissing the video.
+    page.wait_for_function("""() => {
+        const v = document.querySelector('video')
+        return v.currentTime > .1 && v.buffered.length &&
+            v.buffered.end(v.buffered.length - 1) >= v.duration - .1
+    }""")
     print(browser.version, page.evaluate("document.querySelector('video').currentSrc"))
     click("close")
     click("play")
     page.locator('[data-do="campaign"]').wait_for(timeout=60000)
     click("campaign")
     page.wait_for_function("window.__THREE_GAME_DIAGNOSTICS__?.stage==='yard' && !!document.pointerLockElement")
+    names = ["charge", "hit", "intro", "kill", "shotgun", "slam", "smg", "wave"]
+    assert clips == {base + "fx/" + name + ".mp3" for name in names}, clips
+    print("Combat audio", len(clips))
     for slot in [1, 2, 3]:
         page.keyboard.press(str(slot))
         page.wait_for_function("window.__THREE_GAME_DIAGNOSTICS__.player.weapon===" + str(slot-1))

@@ -6,7 +6,7 @@ ODD directo delegado por mapeo de más de cuatro archivos y preparación e imple
 - [x] A Producir y verificar recursos de ElevenLabs FX y voz en español. Gestión directa de la sesión y descargas, delegado análisis local por tratamiento de varios archivos. Comprobar niveles, tiempos y coste.
 - [x] S Integrar audio, carga diferida, mezcla, frase del jefe y cancelación. Delegado por reproductor, simulación, motor y pruebas. Verificar reproducción sin conexión externa ni interferir con la música.
 - [x] W Mejorar onda, aviso, embestida y poses. Delegado por escena, mallas, animación y pruebas. Verificar radios y dirección, legibilidad y modo reducido.
-- [ ] D Reventar a los Malditos y al Coloso en piezas con caída y rebote en lugar de dejar un cuerpo entero. Delegado por geometría, eventos y pruebas. Comprobar reinicio, límite de cargas y variedad.
+- [x] D Reventar a los Malditos y al Coloso en piezas con caída y rebote en lugar de dejar un cuerpo entero. Delegado por geometría, eventos y pruebas. Comprobar reinicio, límite de cargas y variedad.
 - [ ] Q Verificar partida, sonido, capturas, rendimiento, tráiler y paquete local. Delegado por pruebas de juego y vídeo, cierre y documentación locales.
 A · d2606cd (+252) Cuenta conectada de ElevenLabs. Una voz v4 y ocho tomas FX v2, 99,67 créditos según las generaciones. Se combinaron dos tomas de onda para conservar cuerpo grave y detalle. Ocho MP3 locales de 234 880 bytes en conjunto, picos iguales o inferiores a −2,3 dBTP y ataques en 0–5 ms. python tools/mix-samples.py --check correcto. Whisper small local corroboró la frase de 2258 ms en el original y la edición, con decodificación mediante FFmpeg por incompatibilidad inicial de PyAV. Corte A, RDD disabled/unmanaged.
 
@@ -14,4 +14,6 @@ S · 3367ad5 (+451) 32/32 de audio y simulación y typecheck. python src/audio/v
 
 W · 788f4e2 (+626) El corte mantiene juntos malla, poses y banco de pruebas. Se corrigieron cinco fallos iniciales de altura, dirección del aviso y movimiento reducido y se aisló la prueba de la portada. 15/15 de ataques y actores y 61/61 totales, typecheck. Playwright Python comprobó de nuevo los nueve encuadres en 1280 y 844 px, pulso triple 33 llamadas y 166 283 triángulos, 32 y 164 429 en reducido. Corte W, RDD disabled/unmanaged.
 
-Progreso 1329 líneas. Siguiente D y Q.
+D · a85e98d (+392) Se ocultan cuerpo y sombra originales, 13 grupos con giro, gravedad, rebote contra terreno y coberturas y caída secundaria del Coloso. 11/11 pruebas y typecheck. 40 fotogramas inspeccionados en Chromium, 4 modelos y movimiento reducido. Las colisiones aproximan el volumen de cada trozo y no afectan al jugador. Se conservó la prueba de rebotes con la malla. Corte D, RDD disabled/unmanaged.
+
+Progreso 1721 líneas. Siguiente Q.
