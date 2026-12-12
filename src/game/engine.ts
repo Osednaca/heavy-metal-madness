@@ -104,8 +104,7 @@ export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Pro
     const cap = { low: 0.75, medium: 1, high: 1.5 }[settings.quality]
     const ratio = Math.min(devicePixelRatio, cap) * Math.max(0.4, Math.min(settings.resolution, 1))
     renderer.setSize(Math.round(w * ratio), Math.round(h * ratio), false)
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
+    shot.resize(sim, w, h)
     if (mode === 'paused' || mode === 'idle') renderer.render(scene, camera)
   }
 

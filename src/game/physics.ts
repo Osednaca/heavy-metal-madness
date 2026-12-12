@@ -72,10 +72,11 @@ export class Physics {
     return this.world.castRay(ray, 1, true, undefined, undefined, this.capsule)?.toi ?? 1
   }
 
-  camera(p: Player) {
+  camera(p: Player, portrait: number) {
     const pivot = { x: p.x, y: p.y + 1.88 - p.aim * .26, z: p.z }
-    const shoulder = 1.06 - .5 * p.aim
-    const back = 2.65 - p.aim
+    // Adjust before the shape cast so view and targeting share a clipped eye.
+    const shoulder = (1.06 - .5 * p.aim) * (1 - portrait) + (.5 - .08 * p.aim) * portrait
+    const back = 2.65 - p.aim + .95 * portrait
     const horizontal = back * Math.cos(p.pitch)
     const s = Math.sin(p.yaw), c = Math.cos(p.yaw)
     const offset = {

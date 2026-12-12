@@ -173,8 +173,10 @@ export class Simulation {
     this.physics.dispose()
   }
 
+  cameraPortrait = 0
+
   camera(): Point {
-    return this.physics.camera(this.player)
+    return this.physics.camera(this.player, this.cameraPortrait)
   }
 
   traceFraction(from: Point, to: Point) {

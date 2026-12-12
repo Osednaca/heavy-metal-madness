@@ -12,6 +12,13 @@ export class Shot {
 
   constructor(private camera: PerspectiveCamera) {}
 
+  resize(sim: Simulation, width: number, height: number) {
+    this.camera.aspect = width / height
+    // Blend from the original square/landscape framing to a tall 20:8 phone.
+    sim.cameraPortrait = clamp((1 - this.camera.aspect) / 0.6, 0, 1)
+    this.camera.updateProjectionMatrix()
+  }
+
   reset() {
     this.impulse = this.trauma = this.sprint = this.introTime = 0
   }
@@ -63,7 +70,8 @@ export class Shot {
       this.camera.rotation.z = this.trauma ** 2 * 0.08 * Math.sin(sim.time * 46)
     }
     this.sprint = damp(this.sprint, p.speed > 6 && !reduced ? 4 : 0, 9, dt)
-    this.setLens(lerp(58 + this.sprint, 42, p.aim) + (reduced ? 0 : this.impulse))
+    const lens = lerp(58 + this.sprint, 42, p.aim) + 18 * sim.cameraPortrait
+    this.setLens(lens + (reduced ? 0 : this.impulse))
   }
 
   fly(t: number) {

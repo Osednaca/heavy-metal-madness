@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { Controls } from './input'
 import { Shot } from './engineCamera'
-import type { Simulation } from './simulation'
+import { Simulation } from './simulation'
+import { GATE } from './map'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -124,7 +125,7 @@ it('preserves the physics centre ray during impact, including ADS and reduced mo
   const yaw = 0.8, pitch = 0.24
   const sim = {
     player: { yaw, pitch, speed: 0, aim: 1 },
-    time: 0.17, camera: () => ({ x: 2, y: 3, z: 4 }),
+    time: 0.17, cameraPortrait: 0, camera: () => ({ x: 2, y: 3, z: 4 }),
   } as Simulation
   shot.play(sim, [{ type: 'hurt', x: 0, y: 0, z: 0 }], 1 / 60, false)
   expect(camera.position.toArray()).toEqual([2, 3, 4])
@@ -136,4 +137,45 @@ it('preserves the physics centre ray during impact, including ADS and reduced mo
   shot.play(sim, [], 1 / 60, true)
   expect(camera.rotation.z).toBe(0)
   expect(camera.fov).toBe(42)
+})
+
+it.each([0, 1])('keeps the hero left of the reticle in portrait and restores landscape at aim %s', async aim => {
+  const sim = await Simulation.create()
+  try {
+    const camera = new PerspectiveCamera()
+    const shot = new Shot(camera)
+    const p = sim.player
+    p.yaw = 0.7
+    p.aim = aim
+    const original = sim.camera()
+    for (const [width, height] of [[390, 844], [320, 800], [768, 1024]]) {
+      shot.resize(sim, width, height)
+      shot.play(sim, [], 1 / 60, true)
+      camera.updateMatrixWorld()
+      const head = new Vector3(p.x, p.y + 1.7, p.z).project(camera)
+      expect(head.x).toBeGreaterThan(-0.8)
+      expect(head.x).toBeLessThan(-0.25)
+      expect(Math.abs(head.y)).toBeLessThan(0.2)
+      const eye = sim.camera()
+      const target = new Vector3(eye.x + 10 * Math.sin(p.yaw), eye.y + 10 * Math.tan(p.pitch),
+        eye.z - 10 * Math.cos(p.yaw)).project(camera)
+      expect(target.x).toBeCloseTo(0, 6)
+      expect(target.y).toBeCloseTo(0, 6)
+    }
+    shot.resize(sim, 844, 390)
+    shot.play(sim, [], 1 / 60, true)
+    expect(sim.camera()).toEqual(original)
+    expect(camera.fov).toBe(aim ? 42 : 58)
+
+    // The longer portrait boom must not reach through the closed gate.
+    p.z = GATE.z + 2.4
+    p.yaw = Math.PI
+    shot.resize(sim, 390, 844)
+    shot.play(sim, [], 1 / 60, true)
+    expect(camera.position.z).toBeGreaterThan(GATE.z + GATE.d / 2)
+    expect(camera.position.z).toBeLessThan(p.z - 1)
+    expect(camera.position.z).toBe(sim.camera().z)
+  } finally {
+    sim.dispose()
+  }
 })

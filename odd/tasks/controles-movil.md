@@ -7,7 +7,7 @@ ODD directo delegado por mapeo y preparación de más de cuatro ficheros. TDD si
 - [x] H Añadir el nombre exacto en desarrollo y preview, sin comodines. Inline por un solo cambio mecánico de configuración tras mapeo delegado. Comprobar con peticiones locales y un nombre distinto.
 - [x] R Evitar giros espurios, preservar desplazamientos normales y pausa. Delegado por entrada, pruebas unitarias y automatización. Reproducir con movimiento y deltas atípicos.
 - [x] M Conectar multitoque, movimiento analógico, vista, acciones y limpieza al motor. Delegado por varias fuentes y pruebas. Comprobar simultaneidad y cancelación sin captura de ratón.
-- [ ] U Adaptar portada, mandos, HUD y menús para ambos formatos y orientación sin ocultar acciones. Delegado por varias vistas. Verificar tamaño, legibilidad y entrada táctil.
+- [x] U Adaptar portada, mandos, HUD y menús para ambos formatos y orientación sin ocultar acciones. Delegado por varias vistas. Verificar tamaño, legibilidad y entrada táctil.
 - [ ] P Corregir el encuadre al girar el móvil. Comprobado en test-results/old-narrow.jpg a 390 × 844 que el personaje queda fuera del encuadre casi por completo. Delegado por cámara, simulación y pruebas. Mantener la mira y los límites de geometría también al apuntar.
 - [ ] Q Verificar y empaquetar web adaptativa. Delegado por pruebas y documentación, verificación y cierre locales. Build, Vitest, emulación táctil, partida de escritorio, captura y paquete.
 
@@ -17,4 +17,6 @@ R · 56cc3c0 (+94) Corte R, RDD disabled/unmanaged. En el código anterior, con 
 
 M · 362ce7a (+324) Corte M, RDD disabled/unmanaged. 12/12 de controles por Vitest y npm run typecheck. Captura independiente por dedo, joystick analógico con zona muerta del 10 % y carrera desde el 86 %, arrastre sobre el disparo y control de precisión alternable. Gestos cancelados, pausa, pérdida de foco, rotación y presentación limpian los estados. En táctil se evita solicitar bloqueo del cursor.
 
-Progreso 419 líneas. Siguiente U y P.
+U · c0ff5fa (+321) Corte U, RDD disabled/unmanaged. Portada con Jugar, menú y guía táctiles, botones con zonas seguras, HUD que responde al estado de torre y pausa. Typecheck y 20/20 de simulación. Ocho formatos con letra de respaldo, de 320 × 568 a 1024 × 768. La primera prueba táctil de la build registró ocho mandos separados y nueve junto a Torre I. Chromium completó su activación con dos dedos en rápida. Se ajustaron el menú más corto y el contador tras las primeras capturas. Primer inicio de Vite durante la escritura de la hoja CSS falló con un import en caché, se reinició y la hoja ya responde 200.
+
+Progreso 740 líneas. Siguiente P.
