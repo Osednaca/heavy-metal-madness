@@ -30,9 +30,66 @@ function rig() {
     pause, radio, previous: vi.fn(), next: vi.fn(), cinematic: () => false, skip: vi.fn(),
   })
   const key = (code: string) => win.dispatchEvent(Object.assign(new Event('keydown'), { code }))
+  const move = (movementX: number, movementY = 0) =>
+    doc.dispatchEvent(Object.assign(new Event('mousemove'), { movementX, movementY }))
   input.capture(0, 0)
-  return { doc, canvas, input, key, pause, radio }
+  return { doc, canvas, input, key, move, pause, radio }
 }
+
+it.each([[1, 2856], [2.5, 1142], [0.25, 2856]])(
+  'ignores pointer jumps while strafing at sensitivity %s, without a delayed turn',
+  (sensitivity, jump) => {
+    const { input, key, move } = rig()
+    input.sensitivity = sensitivity
+    key('KeyW')
+    key('KeyD')
+    move(jump)
+    move(-jump, 1)
+    move(jump)
+    move(1, -jump)
+    for (let n = 0; n < 12; n++) {
+      expect(input.read(1, 1 / 60)).toMatchObject({ forward: 1, right: 1, yaw: 0, pitch: 0 })
+    }
+    move(NaN)
+    move(10, -5)
+    for (let n = 0; n < 10; n++) input.read(1, 1 / 60)
+    const next = input.read(1, 1 / 60)
+    expect(next.yaw).toBeCloseTo(10 * 0.0022 * sensitivity, 6)
+    expect(next.pitch).toBeCloseTo(5 * 0.0022 * sensitivity, 6)
+    input.dispose()
+  },
+)
+
+it('bounds a single burst without queuing its excess, but preserves a continuous fast sweep', () => {
+  const { input, move, canvas } = rig()
+  for (let i = 0; i < 30; i++) move(100)
+  for (let n = 0; n < 12; n++) input.read(1, 1 / 60)
+  const start = input.read(1, 1 / 60).yaw
+  expect(start).toBeGreaterThan(0)
+  expect(start).toBeLessThan(Math.PI / 2)
+  for (let i = 0; i < 16; i++) {
+    move(100)
+    move(100)
+    input.read(1, 1 / 60)
+  }
+  canvas.dispatchEvent(Object.assign(new Event('mousedown'), { button: 2 }))
+  move(-100)
+  for (let n = 0; n < 12; n++) input.read(1, 1 / 60)
+  expect(input.read(1, 1 / 60).yaw).toBeCloseTo(start + (3200 - 100 * 0.66) * 0.0022, 6)
+  input.dispose()
+})
+
+it('ignores motion before the lock loss notification and starts a fresh capture at the given angle', () => {
+  const { input, doc, move } = rig()
+  doc.pointerLockElement = null
+  move(120, 40)
+  expect(input.read(1, 1 / 60)).toMatchObject({ yaw: 0, pitch: 0 })
+  doc.dispatchEvent(new Event('pointerlockchange'))
+  input.capture(-2, 0.4)
+  move(2856)
+  expect(input.read(1, 1 / 60)).toMatchObject({ yaw: -2, pitch: 0.4 })
+  input.dispose()
+})
 
 it('keeps clicks between frames, consumes single actions once and wraps weapon selection', () => {
   const { canvas, input, key } = rig()

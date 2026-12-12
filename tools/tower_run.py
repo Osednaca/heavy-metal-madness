@@ -13,8 +13,7 @@ def face_north(match):
         turn = math.remainder(-state["player"]["yaw"], 2 * math.pi)
         if abs(turn) < .003:
             return
-        match.cursor_x += round(turn / (.0022 * state["sensitivity"]))
-        match.page.mouse.move(match.cursor_x, match.cursor_y)
+        match.look(round(turn / (.0022 * state["sensitivity"])))
     raise AssertionError("No se pudo orientar la cámara al norte")
 
 
@@ -47,8 +46,7 @@ def defend(match, index, duration, expected_towers):
             angle = math.atan2(enemy["x"]-p["x"], p["z"]-enemy["z"])
             turn = math.remainder(angle - p["yaw"], 2 * math.pi)
             if abs(turn) > .03:
-                match.cursor_x += round(.82 * turn / (.0022 * state["sensitivity"]))
-                page.mouse.move(match.cursor_x, match.cursor_y)
+                match.look(round(.82 * turn / (.0022 * state["sensitivity"])))
         else:
             page.keyboard.press("r")
     page.mouse.up()

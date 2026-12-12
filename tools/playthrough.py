@@ -92,6 +92,13 @@ class Match:
         self.status(name)
         print(self.previous["renderer"], flush=True)
 
+    def look(self, dx, dy=0):
+        # Model a real sweep instead of a single screen-sized cursor jump.
+        self.cursor_x += dx
+        self.cursor_y += dy
+        steps = max(1, math.ceil(math.hypot(dx, dy) / 100))
+        self.page.mouse.move(self.cursor_x, self.cursor_y, steps=steps)
+
     def move(self, axis, target):
         # Follow the clear aisles between scrap heaps with a north-facing camera.
         held = None
@@ -183,9 +190,7 @@ class Match:
             turn = math.remainder(yaw - p["yaw"], 2 * math.pi)
             scale = 0.0022 * state["sensitivity"]
             if abs(turn) > 0.03 or abs(pitch - p["pitch"]) > 0.04:
-                self.cursor_x += round(0.82 * turn / scale)
-                self.cursor_y -= round(0.82 * (pitch - p["pitch"]) / scale)
-                mouse.move(self.cursor_x, self.cursor_y)
+                self.look(round(0.82 * turn / scale), round(0.82 * (p["pitch"] - pitch) / scale))
             if distance < 10 and not photo:
                 self.capture("boss")
                 photo = True

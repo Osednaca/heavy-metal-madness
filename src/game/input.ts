@@ -6,6 +6,13 @@ const controls = new Set([
   'ControlRight', 'Escape', 'Enter', 'Space', 'Tab',
 ])
 
+// Discard isolated cursor jumps before smoothing. Even a burst of smaller
+// events can leave at most one radian of motion ahead of the camera.
+const maxSamplePixels = 512
+const maxSampleRadians = 0.8
+const pendingTurn = (current: number, target: number) =>
+  Math.max(current - 1, Math.min(current + 1, target))
+
 type Commands = {
   pause(): void
   radio(): void
@@ -90,10 +97,13 @@ export class Controls {
     }, { signal })
     window.addEventListener('mouseup', event => this.held.delete('Mouse' + event.button), { signal })
     document.addEventListener('mousemove', event => {
-      if (!this.active || !this.captured || commands.cinematic()) return
+      if (!this.active || !this.captured || document.pointerLockElement !== canvas || commands.cinematic()) return
       const scale = 0.0022 * this.sensitivity * (this.aiming ? 0.66 : 1)
-      this.targetYaw += event.movementX * scale
-      this.targetPitch = Math.max(-1.15, Math.min(1.15, this.targetPitch - event.movementY * scale))
+      const distance = Math.hypot(event.movementX, event.movementY)
+      if (!Number.isFinite(distance * scale) || distance > maxSamplePixels || distance * scale > maxSampleRadians) return
+      this.targetYaw = pendingTurn(this.yaw, this.targetYaw + event.movementX * scale)
+      const pitch = pendingTurn(this.pitch, this.targetPitch - event.movementY * scale)
+      this.targetPitch = Math.max(-1.15, Math.min(1.15, pitch))
     }, { signal })
   }
 
@@ -120,6 +130,8 @@ export class Controls {
 
   release() {
     this.active = this.captured = false
+    this.targetYaw = this.yaw
+    this.targetPitch = this.pitch
     this.held.clear()
     this.tapped.clear()
     this.selection = undefined
