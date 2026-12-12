@@ -8,7 +8,7 @@ ODD directo delegado por mapeo/preparación y varios archivos en cada unidad. Pr
 
 - [x] A Preparar Vite y simulación independiente. Probar seis órdenes, puerta, enemigos, inventario, jefe, derrota y reinicios con Vitest. Delegada por alcance multiarchivo.
 - [ ] F Ajustar duración con defensas y recuperación tras las torres, manteniendo ruta rápida. Delegada por simulación, pruebas, UI y docs. Motivo: recorrido directo de 54 s al jefe. Comprobar oleadas y recuperación con Vitest y acceso en navegador.
-- [ ] B Crear escenario 3D, modelos y efectos con recursos propios. Delegada por módulos y arte. Verificar geometría, animación y compilación, luego capturas en E.
+- [x] B Crear escenario 3D, modelos y efectos con recursos propios. Delegada por módulos y arte. Verificar geometría, animación y compilación, luego capturas en E.
 - [x] C Integrar audio original y Metal Radio. Delegada por módulos y pruebas. Comprobar bandas, playlist, privacidad y recuperación.
 - [ ] D Conectar motor, cámara, controles, portada, HUD, visor, tráiler y menús. Delegada por módulos. Comprobar build, flujos, teclado y móvil.
 - [ ] E Validar en navegador la distribución estática, corregir problemas, medir y documentar controles, activos, capturas y limitaciones. Delegada por pruebas y documentación. Verificar typecheck, Vitest, build y Playwright.
@@ -17,4 +17,6 @@ A · 5c6de0e (+944) npm test 23/23, 13 de simulación, y typecheck OK. Límite d
 
 C · b4d21bc (+1212) Vitest 7/7, typecheck y dos comprobaciones Playwright de MP3, OGG, WAV, FLAC, ficheros dañados, privacidad y separación de buses. Sin escucha humana.
 
-Progreso 2156 líneas. Siguiente B, D y F.
+B · cecd87c (+1174) 5/5 Vitest de personajes, typecheck OK, Playwright con 4 vistas a 1152×648. LOD redujo las llamadas de entrada de 176 a 122. GLB propio y animación esquelética.
+
+Progreso 3330 líneas. Siguiente D y F.

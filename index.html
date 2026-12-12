@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100e0d">
+  <title>Heavy Metal Madness — Navium</title>
+  <link rel="icon" href="./bolt.svg">
+  <link rel="stylesheet" href="./src/landing/style.css">
+  <link rel="preload" href="./cover.webp" as="image">
+</head>
+<body>
+  <main id="home">
+    <img class="cover" src="./cover.webp" alt="" fetchpriority="high">
+    <div class="shade"></div><div id="embers" aria-hidden="true"></div>
+    <header>
+      <a href="https://navium.com.co" class="brand" target="_blank" rel="noopener" aria-label="Navium">
+        <svg viewBox="0 0 51 36" aria-hidden="true"><path d="M1 35 12 1h10l10 18L38 1h12L39 35H29L18 17l-6 18z"/></svg>NAVIUM
+      </a>
+      <nav aria-label="Principal">
+        <button class="current" aria-current="page" data-do="home">Inicio</button>
+        <button data-do="cast">Personajes</button>
+        <button data-do="radio">Metal Radio</button>
+        <button data-do="credits">Créditos</button>
+      </nav>
+      <div class="tools">
+        <button data-do="mute" aria-label="Activar sonido" title="Activar sonido"></button>
+        <button data-do="fullscreen" data-icon="expand" aria-label="Pantalla completa" title="Pantalla completa"></button>
+      </div>
+    </header>
+    <section class="hero" aria-label="Heavy Metal Madness">
+      <h1><img src="./wordmark.svg" alt="Heavy Metal Madness"></h1>
+      <p class="tag"><img src="./motto.svg" alt="Tu música. Tu caos."></p>
+      <div class="actions">
+        <button class="primary" data-do="play"><span data-icon="play"></span> Jugar demo</button>
+        <button class="preview" data-do="trailer"><span data-icon="play"></span>Ver tráiler</button>
+      </div>
+      <div class="mobile">Para jugar necesitas un PC con teclado y ratón. <button data-do="link">Copiar enlace</button></div>
+    </section>
+    <footer>
+      <button class="record" data-do="radio" aria-label="Abrir Metal Radio">
+        <span class="vinyl"></span>
+        <span class="tune"><strong>Metal Radio</strong><span id="track">Acero y ceniza</span></span>
+        <span id="wave"></span>
+      </button>
+      <div class="social">
+        <a href="https://www.instagram.com/naviumco/" target="_blank" rel="noopener" aria-label="Instagram" data-icon="instagram"></a>
+        <a href="https://www.tiktok.com/@navium" target="_blank" rel="noopener" aria-label="TikTok" data-icon="tiktok"></a>
+        <a href="https://navium.com.co" target="_blank" rel="noopener" aria-label="Sitio de Navium" data-icon="globe"></a>
+      </div>
+    </footer>
+  </main>
+  <section id="arena" hidden aria-label="Hell’s Junkyard">
+    <canvas id="game" tabindex="-1"></canvas>
+    <div id="hud" hidden>
+      <div class="objective"><b id="goal"></b><small id="guide"></small></div>
+      <div id="boss" hidden>El Coloso <span id="phase"></span><div class="meter"><i></i></div></div>
+      <div id="hudRadio"></div><div class="reticle"></div>
+      <div class="vital"><b id="health"></b><div class="meter"><i></i></div></div>
+      <div class="loadout"><span id="weapon"></span><b id="ammo"></b></div>
+      <div id="prompt"></div>
+    </div>
+    <div id="cinema" hidden><span id="filmTitle"></span><button data-do="skip">Omitir <kbd>Espacio</kbd></button></div>
+    <div id="caption" aria-live="polite"></div>
+  </section>
+  <section id="screen" hidden><div id="panel"></div></section>
+  <dialog id="modal" aria-labelledby="heading">
+    <button class="close" data-do="close" aria-label="Cerrar" data-icon="close"></button>
+    <div id="details"></div>
+  </dialog>
+  <output id="notice" role="status"></output>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

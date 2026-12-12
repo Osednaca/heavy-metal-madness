@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 79" fill="none" stroke="#ff4c26" stroke-width="5.8" stroke-linejoin="bevel">
+  <defs>
+    <filter id="brush" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".21 .58" numOctaves="4" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g transform="translate(12 15) skewX(-19) rotate(-1)" filter="url(#brush)">
+    <path id="tu" d="M2 9 45 4M25 7 22 52M46 15Q38 52 48 48Q58 46 65 16L62 50"/>
+    <path d="M88 50 93 9 103 37 124 4 117 50 M137 15Q131 52 141 48Q150 47 155 13L153 49M140 8l14-9
+    M187 17C184 7 156 22 170 30L180 35Q190 43 160 50M198 15 194 48M232 23C232 0 200 31 211 47Q217 53 230 39M234 51 255 12 257 50M241 39l21-5M271 42 269 49"/>
+    <use href="#tu" x="294" y="-2"/>
+    <path d="M406 21C405 2 379 29 384 44Q388 54 403 36 M406 49 425 12 426 50M411 38l20-4 M452 14C438 11 428 52 443 47S464 12 451 14 M488 17C484 6 458 20 470 29L481 35Q492 42 461 48M494 41 493 48" transform="translate(-7)"/>
+  </g>
+</svg>
