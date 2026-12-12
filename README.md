@@ -8,9 +8,9 @@ Demo para un jugador de Navium. En Hell’s Junkyard, El Exiliado tiene que acti
 
 Abre la URL del servidor en un PC con ratón, teclado, WebGL 2 y aceleración gráfica. En móvil están disponibles el tráiler, los personajes y Metal Radio. Si el navegador bloquea el puntero, permite su captura y pulsa **Reanudar**.
 
-- **Nueva partida** inicia la campaña. Pulsa E junto a cada torre y permanece a menos de 16 metros para defenderla. Cada torre tiene ocho oleadas de 21 segundos con suministros renovables. El juego guarda un punto de control al completarla y otro al entrar en la arena, solo durante la partida.
-- **Partida rápida** conserva el mapa, el combate, los enemigos y las dos fases del jefe. La interacción activa las torres de inmediato.
-- **Metal Radio** reproduce la música original o una lista de archivos del equipo. Los archivos y sus nombres permanecen en la sesión del navegador. La página solo recuerda los ajustes. El volumen de música se controla por separado de efectos y voz.
+- En **Nueva partida**, sigue las flechas cian y entra en el círculo de una torre. La carga empieza sola. Quédate dentro hasta llenar la barra. Cada baja resta tres segundos y devuelve cuatro puntos de salud. Si sales del círculo, la cuenta se pausa hasta que vuelvas. Las torres tardan como máximo 30, 40 y 50 segundos dentro del área, en el orden que elijas. El juego guarda el avance al completar cada torre y al entrar en la arena durante esa partida.
+- Al llegar a **3/3**, las flechas cambian a ámbar. Síguelas y cruza la puerta bajo la calavera. Si estás en **Partida rápida**, pulsa E junto a cada torre para activarla de inmediato.
+- **Metal Radio** incluye tres instrumentales de ElevenLabs Music. Abre la radio con M para elegir una canción o deja activo **Seguir la partida** para cambiar de tema al entrar en combate y llegar al jefe. Puedes reproducir archivos del equipo. Los archivos y sus nombres permanecen en la sesión del navegador. El volumen de música se controla por separado de efectos y voz.
 - **Ajustes** permite regular la sensibilidad, los gráficos y la intensidad del escenario musical. El valor mínimo de Metal Sync desactiva la respuesta.
 
 | Acción | Control |
@@ -44,17 +44,18 @@ Usamos Python 3.12, Playwright 1.56 con su Chromium e imageio-ffmpeg. Con el pre
 
 ```sh
 python tools/verify.py
+python tools/tower_run.py --full
 python tools/playthrough.py
 python tools/profile.py
 python tools/deployment.py
 ```
 
-`verify.py` revisa la portada, el visor, los menús, los cambios de tamaño y la sesión de juego. `playthrough.py` recorre la ruta rápida con ratón y teclado. Consulta instantáneas de diagnóstico de solo lectura para orientarse. Los dos scripts actualizan capturas de docs/screens. `profile.py` mide el escenario inicial en dos calidades. `deployment.py` sirve dist bajo un subdirectorio temporal y requiere Chrome instalado. Para probar fuentes locales con señales sintéticas, usa `python src/audio/verify.py --port 5173` con el servidor de **desarrollo** iniciado. Los resultados y limitaciones están en [Verificación](docs/verification.md).
+`verify.py` revisa la portada, el visor, los menús, los cambios de tamaño y la sesión de juego. `tower_run.py` comprueba la primera defensa en campaña y con `--full` continúa hasta la arena. `playthrough.py` recorre la ruta rápida con ratón y teclado. Los tres scripts actualizan capturas de docs/screens. `profile.py` mide el escenario inicial en dos calidades. `deployment.py` sirve dist bajo un subdirectorio temporal y requiere Chrome instalado. Para probar los MP3 y los archivos privados, usa `python src/audio/verify.py --port 5173` con el servidor de **desarrollo** iniciado. Los resultados y limitaciones están en [Verificación](docs/verification.md).
 
 ## Código y recursos
 
 - [Reglas, mapa y progresión](docs/simulation.md) y [cámara, controles y ciclo de vida](docs/engine.md).
-- [Arte y manifiesto](docs/art.md), [personajes](docs/cast.md) y [vehículos](docs/wreck.md). Los scripts de Blender se ejecutan fuera del navegador. Los GLB se incluyen en public/models.
+- [Arte y manifiesto](docs/art.md), [personajes](docs/cast.md), [vehículos](docs/wreck.md) y [efectos de combate](docs/effects.md). Los scripts de Blender se ejecutan fuera del navegador. Los GLB se incluyen en public/models.
 - [Música, voz y privacidad](docs/audio.md) y [captura del tráiler](docs/trailer.md).
 - La portada se ilustró con la herramienta integrada de generación de imágenes a partir de una descripción original. El título y el lema están dibujados en SVG. La marca de Navium en la demo es una interpretación tipográfica. La interfaz usa fuentes instaladas en el dispositivo, sin redistribuirlas. La lámina del usuario se usó como guía visual y no forma parte de la distribución.
 - El código 3D usa [Three.js](public/licenses/three.txt) y [Rapier](public/licenses/rapier.txt). Se incluyen sus licencias MIT y Apache 2.0 respectivamente. No se incluyen modelos externos de Meshy, archivos de música personales ni credenciales.

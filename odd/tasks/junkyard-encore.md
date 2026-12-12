@@ -7,7 +7,7 @@ ODD directo delegado por mapeo/preparación y alcance de varios archivos por uni
 - [x] P Esculpir y suavizar cuerpos y accesorios en Blender. Delegada por scripts, rig y modelos. Inspeccionar poses y triángulos.
 - [x] W Suavizar elementos del escenario y coches con Blender, mejorar materiales y detalle a distancia. Delegada por geometría y GLB. Verificar modelos y rendimiento.
 - [x] M Generar tres temas en ElevenLabs Music, servirlos localmente, integrarlos en Metal Radio, sin síntesis de canciones. Delegada integración por reproductor y pruebas, producción gestionada por el responsable de la sesión. Verificar audio, selección, volumen y privacidad.
-- [ ] V Pulir efectos de disparo, impacto, bajas y respuesta de HUD sin destellos excesivos. Delegada por VFX y pruebas. Observar en juego.
+- [x] V Pulir efectos de disparo, impacto, bajas y respuesta de HUD sin destellos excesivos. Delegada por VFX y pruebas. Observar en juego.
 - [ ] Q Verificar flujos, recompilar vista y entrega estática, pruebas finales, capturas, documentación y mediciones. Delegada por recorrido de navegador y validación visual, con cierre local.
 M · 10ebbae (+517) Tres descargas verificado MP3 48 kHz de 120, 120 y 110 s. ElevenLabs Music v2 facturó 2700 créditos. Decodificación completa FFmpeg, 9 pruebas de audio, typecheck y python src/audio/verify.py --port 5261 correctos, selección, volumen, modo automático, archivos privados y 320–1440 px. Pendiente escucha humana. Corte M, RDD disabled/unmanaged.
 
@@ -17,4 +17,6 @@ P · 3d4f7e0 (+473) Se rehizo la malla de cinco cuerpos con Blender y se corrigi
 
 W · 4ee3f83 (+562) El nuevo generador de Blender sustituye al de JS. Calavera 12 404 triángulos y coches 4312/488. Dos exportaciones, 10/10 de recursos, typecheck y cinco encuadres de Chromium con cambios de detalle y respaldo ante GLB inválido. Vista de entrada sin actores de 297 571 a 226 063 triángulos. Corte W, RDD disabled/unmanaged.
 
-Progreso 2038 líneas. Siguiente V y Q.
+V · 2a5c7e7 (+356) Cinco pruebas de Vitest y typecheck. Chromium a 1280 × 720, primera baja +439 triángulos, 5 llamadas y cero texturas adicionales. Movimiento reducido a 844 × 390, +139 triángulos en cuatro llamadas sin fogonazos. Revisadas dos pasadas hasta conservar las siluetas. Corte V, RDD disabled/unmanaged.
+
+Progreso 2394 líneas. Siguiente Q.

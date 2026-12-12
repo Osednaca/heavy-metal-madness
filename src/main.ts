@@ -229,7 +229,8 @@ const actions:Record<string,()=>void>={
     <textarea rows="3" aria-label="Comentarios" placeholder="¿Qué cambiarías?"></textarea>
     ${button('copy','Copiar resumen')}<output></output>`),
   controls:()=>dialog('Controles',[
-    ['Moverse / correr','WASD / Shift'],['Saltar / esquivar','Espacio / Ctrl'],['Iniciar torre','Acércate o pulsa E'],
+    ['Moverse / correr','WASD / Shift'],['Saltar / esquivar','Espacio / Ctrl'],
+    ['Torre en campaña','Acércate o pulsa E'],['Torre en partida rápida','Pulsa E'],
     ['Acción / apuntar','Clic izq. / der.'],['Cambiar arma','1, 2, 3 / rueda'],['Recargar','R'],
     ['Metal Radio','M'],['Anterior / siguiente','J / K'],['Pausa','Esc']
   ].map(([label,key])=>`<div class="controls">${label}<b>${key}</b></div>`).join('')),

@@ -1,7 +1,6 @@
 """Capture the actual local demo and edit a 28-second trailer with its original score."""
 
 import argparse
-import base64
 import json
 import subprocess
 import time
@@ -18,59 +17,19 @@ WORK = ROOT / "test-results" / "trailer"
 OUT = ROOT / "public" / "trailer.mp4"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 24
-BAR = 4 * 60 / 148
+MUSIC = ROOT / "public" / "music" / "motor-de-rabia.mp3"
+BAR = 4 * 60 / 172  # Estimated from attacks in the selected passage.
 VIEWPORT = {"width": 1280, "height": 720}
 
 
-def soundtrack(browser):
-    # Only the game's original instruments enter this isolated offline context.
+def soundtrack():
+    # Isolate the game's instrumental. Never capture a user's playlist or desktop audio.
     subprocess.run([
-        "node", "node_modules/typescript/bin/tsc", "src/audio/score.ts",
-        "--target", "ES2022", "--module", "ESNext", "--skipLibCheck", "--outDir", WORK,
-    ], cwd=ROOT, check=True)
-    page = browser.new_page()
-    encoded = page.evaluate("""async source => {
-        const module = URL.createObjectURL(new Blob([source], {type: 'text/javascript'}))
-        const {Score} = await import(module)
-        URL.revokeObjectURL(module)
-        const ctx = new OfflineAudioContext(2, 48000 * 28, 48000)
-        const mix = ctx.createDynamicsCompressor()
-        mix.threshold.value = -9
-        mix.ratio.value = 6
-        mix.connect(ctx.destination)
-        const score = new Score(ctx, mix)
-        const bar = 240 / 148
-        score.schedule()
-        // Run the same lookahead scheduler as the live game in offline time.
-        for (let i = 1; i < 172; i++) {
-            ctx.suspend(i * bar / 10).then(() => {
-                const b = ctx.currentTime / bar
-                score.scene = b < 1.85 ? 'menu' : b < 6.85 ? 'combat' :
-                    b < 10.85 ? 'explore' : b < 15.35 ? 'boss' : 'victory'
-                score.schedule()
-                ctx.resume()
-            })
-        }
-        const result = await ctx.startRendering()
-        const pcm = new Int16Array(result.length * 2)
-        for (let channel = 0; channel < 2; channel++) {
-            const samples = result.getChannelData(channel)
-            for (let i = 0; i < samples.length; i++) {
-                pcm[2 * i + channel] = 29600 * Math.tanh(samples[i])
-            }
-        }
-        const bytes = new Uint8Array(pcm.buffer)
-        let data = ''
-        for (let offset = 0; offset < bytes.length; offset += 16384) {
-            data += String.fromCharCode(...bytes.subarray(offset, offset + 16384))
-        }
-        return btoa(data)
-    }""", (WORK / "score.js").read_text(encoding="utf-8"))
-    page.close()
-    pcm = base64.b64decode(encoded)
-    assert len(pcm) == 28 * 48000 * 4
-    (WORK / "score.pcm").write_bytes(pcm)
-    print("Instrumental render ready", flush=True)
+        FFMPEG, "-v", "error", "-y", "-ss", "50.32", "-i", MUSIC,
+        "-t", "28", "-map", "0:a:0", "-ar", "48000", "-ac", "2",
+        "-af", "volume=-3dB,afade=in:d=0.07,afade=out:st=26.95:d=1.05",
+        "-c:a", "pcm_s16le", WORK / "motor-de-rabia.wav",
+    ], check=True)
 
 
 class FilmMatch(Match):
@@ -110,10 +69,12 @@ class FilmMatch(Match):
         self.page.evaluate("document.fonts.ready")
         self.page.keyboard.press("m")
         self.page.wait_for_selector(".metal-radio[open]")
+        self.page.locator('[data-radio="next"]').click()
+        self.page.locator(".metal-radio strong", has_text="Motor de rabia").wait_for(state="visible")
         self.page.mouse.move(10, 10)
         self.page.wait_for_timeout(300)
         self.mark("radio")
-        self.page.wait_for_timeout(3800)
+        self.page.wait_for_timeout(4800)
         self.page.keyboard.press("Escape")
         self.page.wait_for_timeout(350)
         self.mark("poster")
@@ -124,6 +85,12 @@ class FilmMatch(Match):
         self.button("start").wait_for(state="visible", timeout=30000)
         self.mark("menu")
         self.enter("start")
+        gpu = self.page.evaluate("""() => {
+          const gl = document.pointerLockElement.getContext('webgl2')
+          const ext = gl.getExtension('WEBGL_debug_renderer_info')
+          return ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
+        }""")
+        print(self.page.context.browser.version, gpu, flush=True)
 
 
 def record(browser, url):
@@ -151,12 +118,12 @@ def edit():
     data = json.loads((WORK / "marks.json").read_text())
     m = data["marks"]
     source = WORK / data["source"]
-    # Each cut lands on a bar or half bar in the original 148 BPM soundtrack.
+    # Use an approximate musical grid, preserving the actual capture timings.
     timeline = [
-        ("fly", .1, 2), ("combat", -.55, 4), ("tower0", -1.14, 5),
-        ("avenue", .45, 7), ("radio", .1, 8.5), ("tower1", -1.16, 10),
-        ("intro", -1.8, 11), ("intro", .08, 13), ("boss", -.25, 14),
-        ("phase", -.45, 15.5), ("poster", .08, 28 / BAR),
+        ("fly", .1, 2.5), ("combat", -.55, 4.5), ("tower0", -1.0, 6),
+        ("avenue", .45, 8), ("radio", .1, 10), ("tower1", -1.16, 11.5),
+        ("intro", -1.6, 12.5), ("intro", .08, 14.5), ("boss", -.25, 16),
+        ("phase", -.45, 18), ("poster", .08, 28 / BAR),
     ]
     inputs, filters = [], []
     frame = 0
@@ -178,9 +145,9 @@ def edit():
     filters.append(clips + f"concat=n={len(timeline)}:v=1:a=0[out]")
     cmd = [
         FFMPEG, "-v", "error", "-y", *inputs,
-        "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", WORK / "score.pcm",
+        "-i", WORK / "motor-de-rabia.wav",
         "-filter_complex", ";".join(filters), "-map", "[out]", "-map", f"{len(timeline)}:a",
-        "-af", "afade=out:st=26.95:d=1.05", "-c:a", "aac", "-b:a", "160k",
+        "-c:a", "aac", "-b:a", "160k", "-r", str(FPS),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p",
         "-movflags", "+faststart", "-threads", "6", WORK / "trailer.mp4",
     ]
@@ -202,12 +169,11 @@ if __name__ == "__main__":
     mode.add_argument("--music-only", action="store_true")
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
-    if not args.edit_only:
+    soundtrack()
+    if not args.edit_only and not args.music_only:
         with sync_playwright() as pw:
             chromium = pw.chromium.launch(channel="chromium", headless=True)
-            soundtrack(chromium)
-            if not args.music_only:
-                record(chromium, f"http://127.0.0.1:{args.port}/")
+            record(chromium, f"http://127.0.0.1:{args.port}/")
             chromium.close()
     if not args.music_only:
         edit()

@@ -68,7 +68,13 @@ with sync_playwright() as pw:
         page.goto(URL)
         click("play")
         page.locator("[data-do=start]").wait_for(timeout=60000)
+        page.wait_for_function("parseFloat(getComputedStyle(document.querySelector('#panel')).opacity) === 1")
+        page.wait_for_timeout(350)
         shot("menu")
+        click("controls")
+        controls = page.locator("#details").inner_text()
+        assert "Torre en campaña" in controls and "Torre en partida rápida" in controls
+        click("close")
         click("settings")
         click("close")
         click("campaign")

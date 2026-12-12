@@ -27,6 +27,19 @@ def check(browser, base):
     def click(name):
         page.locator(f'[data-do="{name}"]:visible').first.click()
 
+    # The build must resolve bundled songs relative to its own path, even on a nested mount.
+    assert not page.evaluate("performance.getEntriesByType('resource').some(r => r.name.includes('/music/'))")
+    click("radio")
+    for song in ("Acero y ceniza", "Motor de rabia", "El Coloso"):
+        page.locator(".metal-radio ol button", has_text=song).click(timeout=6000)
+        page.wait_for_function("""song => {
+            const radio = document.querySelector('.metal-radio')
+            return radio.querySelector('strong').textContent === song &&
+                radio.querySelector('progress').value > .005
+        }""", arg=song, timeout=10000)
+        print("MP3", song)
+    page.locator('[data-radio="auto"]').click()
+    page.locator('[data-radio="close"]').click()
     click("trailer")
     page.wait_for_function("document.querySelector('video').currentTime > .1")
     print(browser.version, page.evaluate("document.querySelector('video').currentSrc"))
