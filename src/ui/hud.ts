@@ -14,10 +14,16 @@ export function render(sim:Simulation, events:GameEvent[]){
   if(!sim.checkpoint){
     const targets=n===3?[{...GATE,name:'Escenario'}]:TOWERS.filter((_,i)=>!sim.towers[i])
     const distance=(pt:typeof GATE|typeof TOWERS[number])=>Math.hypot(pt.x-p.x,pt.z-p.z)
-    const target=targets.sort((a,b)=>distance(a)-distance(b))[0]
+    const target=sim.defense ? TOWERS[sim.defense.index] : targets.sort((a,b)=>distance(a)-distance(b))[0]
     const angle=Math.atan2(target.x-p.x,p.z-target.z)-p.yaw
     const arrow='↑↗→↘↓↙←↖'[Math.round(angle*4/Math.PI)&7]
     guide.textContent=arrow+'  '+target.name+' · '+Math.round(distance(target))+' m'
+    if(sim.defense){
+      const seconds=Math.ceil(sim.defense.remaining)
+      const countdown=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+      goal.textContent='Oleada '+sim.defense.wave+' / 8 · '+countdown
+      guide.textContent+=' · Torres '+n+'/3'
+    }
   }else guide.textContent='3 / 3 torres'
   health.textContent='+ '+Math.ceil(p.hp)
   vital.style.transform='scaleX('+p.hp/p.maxHp+')'

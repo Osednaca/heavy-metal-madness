@@ -30,7 +30,7 @@ type Film = 'fly' | 'trailer'
 type Mode = 'idle' | 'play' | 'paused' | 'ending' | Film
 
 export interface Engine {
-  start(): void
+  start(campaign?: boolean): void
   retry(): void
   resume(): void
   pause(): void
@@ -145,9 +145,10 @@ export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Pro
     inputs.capture(sim.player.yaw, sim.player.pitch)
   }
 
-  function start(retry: boolean) {
+  function start(retry: boolean, campaign = false) {
     if (disposed) return
     stop('paused')
+    if (!retry) sim.campaign = campaign
     sim.restart(retry)
     world.hero.visible = true
     elapsed = combat = 0
@@ -299,7 +300,8 @@ export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Pro
     get: () => structuredClone({
       fps, frames, mode, stage: sim.stage, time: sim.time, kills: sim.kills,
       player: sim.player, enemies: sim.enemies, boss: sim.boss, pickups: sim.pickups,
-      towers: sim.towers, prompt: sim.prompt, camera: camera.position.toArray(),
+      towers: sim.towers, campaign: sim.campaign, defense: sim.defense,
+      prompt: sim.prompt, camera: camera.position.toArray(),
       waves: sim.waves, sensitivity: settings.sensitivity,
       renderer: { ...renderer.info.render, ...renderer.info.memory, width: canvas.width, height: canvas.height },
     }),
@@ -330,6 +332,6 @@ export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Pro
   }
 
   return {
-    start: () => start(false), retry: () => start(true), resume, pause, film, skip, configure, dispose,
+    start: campaign => start(false, campaign), retry: () => start(true), resume, pause, film, skip, configure, dispose,
   }
 }

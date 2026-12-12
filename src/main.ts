@@ -13,7 +13,7 @@ const settings:EngineSettings & {sync:number}={
 }
 try{ Object.assign(settings,JSON.parse(localStorage.getItem('hmm-video')||'{}')) }catch{}
 let engine:Engine|undefined
-let view='home', summary='', checkpoint=false
+let view='home', summary='', checkpoint=false, campaign=false
 let viewer:ReturnType<typeof import('./landing/viewer').mount>|undefined
 let timer=0
 
@@ -70,21 +70,25 @@ const controls=button('radio','Metal Radio')+button('settings','Ajustes')+button
 function menu(paused=false){
   show(paused?'pause':'menu')
   const start=paused?button('resume','Reanudar',true)+button('retry',checkpoint?'Desde el punto de control':'Reiniciar'):
-    button('start','Nueva partida',true)
+    button('campaign','Nueva partida',true)+button('start','Partida rápida · Sin oleadas')
   panel.innerHTML=`<span class="kicker">Heavy Metal Madness</span><h2>${paused?'Pausa':'Hell’s Junkyard'}</h2>
-  ${paused?'':'<p>Activa las tres torres de sonido y acaba con El Coloso.</p>'}
+  ${paused?'':'<p>Defiende las tres torres de sonido y acaba con El Coloso.</p>'}
   ${start+controls+button('fullscreen','Pantalla completa')+button(paused?'menu':'home',paused?'Volver al menú':'Volver a la portada')}`
 }
-function play(action:'resume'|'retry'|'start'){
+function play(action:'resume'|'retry'|'start'|'campaign'){
   show('play')
-  engine![action]()
+  if(action==='resume'||action==='retry')engine![action]()
+  else{
+    campaign=action==='campaign'
+    engine!.start(campaign)
+  }
 }
 function end(won:boolean){
   show('result')
   panel.innerHTML=`<span class="kicker">Hell’s Junkyard</span><h2>${won?'¡Victoria!':'Derrota'}</h2>
     <p>${summary}</p>${button('retry',checkpoint&&!won?'Desde el punto de control':'Reintentar',true)}
     ${button('menu','Volver al menú')}`
-  if(won)panel.querySelector('button')!.dataset.do='start'
+  if(won)panel.querySelector('button')!.dataset.do=campaign?'campaign':'start'
 }
 function radio(inGame=false){
   if(inGame)show('play')
@@ -106,7 +110,7 @@ async function load(film:'trailer'|'fly'){
       onCaption:t=>caption.textContent=t,
       onHud(sim,events){
         render(sim,events)
-        checkpoint=sim.checkpoint
+        checkpoint=sim.checkpoint || (sim.campaign && sim.towers.some(Boolean))
         if(sim.stage==='defeat'||sim.stage==='victory'){
           const time=Math.floor(sim.time/60)+' min '+Math.floor(sim.time%60)+' s'
           summary=`${time} · ${sim.kills} enemigos derrotados · ${sim.towers.filter(Boolean).length}/3 torres`
@@ -193,7 +197,7 @@ async function copy(feedback:boolean){
 const actions:Record<string,()=>void>={
   home:front, play:()=>load('fly'),trailer:()=>load('trailer'),skip:()=>engine?.skip(),
   radio:()=>radio(),menu:()=>{audio.setScene('menu');menu()},settings:options,
-  start:()=>play('start'),resume:()=>play('resume'),retry:()=>play('retry'),
+  campaign:()=>play('campaign'),start:()=>play('start'),resume:()=>play('resume'),retry:()=>play('retry'),
   close:()=>modal.close(),cast:characters,link:()=>copy(false),copy:()=>copy(true),
   credits:()=>dialog('Créditos',`<p>Desarrollado por <a href="https://navium.com.co" target="_blank" rel="noopener">Navium</a></p>
     <div class="social">${document.querySelector('.social')!.innerHTML}</div>

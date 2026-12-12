@@ -65,6 +65,34 @@ export interface Pickup extends Point {
   active: boolean
 }
 
+interface Defense {
+  index: number
+  wave: number
+  remaining: number
+  paused: boolean
+  frames: number
+  nextSpawn: number
+  group: number
+  firstEnemy: number
+}
+const WAVE_FRAMES = 21 * 60
+const DEFENSE_FRAMES = WAVE_FRAMES * 8
+const NUMERALS = ['I', 'II', 'III']
+// Approach from the two rows of cars, both foundry ramps or the edges of the pit.
+const entrances: [number, number][][] = [
+  [[-43, 19], [-30, 34], [-44, 31], [-30, 15]],
+  [[39, 21], [31, -2], [31, 21], [39, -2]],
+  [[-16, -19], [-33, -10], [-29, -24], [-16, -10]],
+]
+const setlists: EnemyKind[][] = [
+  ['runner', 'runner', 'amp', 'runner', 'tank'],
+  ['amp', 'runner', 'amp', 'tank', 'runner'],
+  ['tank', 'amp', 'runner', 'tank', 'runner'],
+]
+const returns = [
+  { x: -32, y: 0, z: 25 }, { x: 35, y: 3, z: 7 }, { x: -22, y: 0, z: -15 },
+]
+
 export const DT = 1 / 60
 export const WEAPONS = [
   { name: 'Cuchillo', event: 'knife', clip: 0, reserve: 0, delay: .35, reload: 0, damage: 48, range: 2.7, spread: .95 },
@@ -104,6 +132,11 @@ export class Simulation {
   kills = 0
   prompt = ''
   checkpoint = false
+  campaign = false
+  defense?: Defense
+  private lastTower?: number
+  private savedGuards: typeof guards = []
+  private savedNotice = 0
   towers = [false, false, false]
   enemies: Enemy[] = []
   boss?: Enemy
@@ -140,11 +173,16 @@ export class Simulation {
 
   restart(fromCheckpoint = true) {
     this.checkpoint = fromCheckpoint && this.checkpoint
-    this.time = this.checkpoint ? this.checkpointTime : 0
-    this.kills = this.checkpoint ? this.checkpointKills : 0
-    this.player = playerAt(this.checkpoint ? { x: 0, y: 0, z: -34 } : SPAWN)
-    this.physics.reset(this.player, this.checkpoint)
-    this.towers.fill(this.checkpoint)
+    this.defense = undefined
+    this.savedNotice = 0
+    if (!fromCheckpoint || !this.campaign) this.lastTower = undefined
+    const tower = this.lastTower
+    const saved = this.checkpoint || tower !== undefined
+    this.time = saved ? this.checkpointTime : 0
+    this.kills = saved ? this.checkpointKills : 0
+    this.player = playerAt(this.checkpoint ? { x: 0, y: 0, z: -34 } : tower === undefined ? SPAWN : returns[tower])
+    if (this.checkpoint || tower === undefined) this.towers.fill(this.checkpoint)
+    this.physics.reset(this.player, this.towers.every(Boolean))
     this.stage = 'yard'
     this.boss = undefined
     this.prompt = ''
@@ -152,7 +190,7 @@ export class Simulation {
     this.events.length = this.waves.length = this.enemies.length = 0
     this.pickups = packs.map(([x, z, kind]) => ({ x, z, y: ground(x, z), kind, active: true }))
     if (this.checkpoint) this.enterArena()
-    else for (const guard of guards) this.spawn(...guard)
+    else for (const guard of tower === undefined ? guards : this.savedGuards) this.spawn(...guard)
   }
 
   skipIntro() {
@@ -269,14 +307,30 @@ export class Simulation {
       this.emit('pickup', pack)
     }
     if (this.checkpoint) return
+    if (this.defense) {
+      this.defend(this.defense)
+      return
+    }
+    if (this.savedNotice > 0) {
+      this.savedNotice -= DT
+      this.prompt = 'Torre activa · Punto de control guardado'
+    }
     if (p.z < -23 && Math.abs(p.x) < 7 && !this.towers.every(Boolean)) {
       this.prompt = 'Puerta cerrada · Activa las tres torres'
     }
     for (const [index, tower] of TOWERS.entries()) {
       if (this.towers[index] || distance(tower, p) > 4 || Math.abs(tower.y - p.y) > 1.6) continue
-      this.prompt = 'E · Activar torre ' + ['I', 'II', 'III'][index]
+      this.prompt = this.campaign ? 'E · Defender torre ' + NUMERALS[index] + ' · 8 oleadas'
+        : 'E · Activar torre ' + NUMERALS[index]
       if (!input.interact) continue
       this.prompt = ''
+      if (this.campaign) {
+        this.defense = { index, wave: 0, remaining: DEFENSE_FRAMES * DT, paused: false,
+          frames: 0, nextSpawn: 0, group: 0, firstEnemy: this.serial }
+        this.emit('tower', tower)
+        this.defend(this.defense)
+        return
+      }
       this.towers[index] = true
       this.emit('tower', tower)
       this.spawn('runner', tower.x + 4, tower.z + 7, true)
@@ -289,6 +343,57 @@ export class Simulation {
       p.reserve[2] = Math.max(p.reserve[2], WEAPONS[2].reserve)
       this.enterArena()
     }
+  }
+
+  private defend(d: Defense) {
+    const p = this.player
+    const tower = TOWERS[d.index]
+    d.paused = distance(p, tower) > 16
+    if (d.paused) {
+      this.prompt = 'Defensa en pausa · Regresa a la torre ' + NUMERALS[d.index]
+      return
+    }
+    if (d.frames % WAVE_FRAMES === 0) {
+      d.wave++
+      d.nextSpawn = d.frames
+      p.hp = Math.min(p.maxHp, p.hp + 24)
+      p.reserve[1] = Math.max(p.reserve[1], 16)
+      p.reserve[2] = Math.max(p.reserve[2], 108)
+      for (const pack of this.pickups) if (distance(pack, tower) < 18) pack.active = true
+      if (d.wave > 1) this.emit('pickup', tower)
+    }
+    if (d.frames % WAVE_FRAMES < 135) {
+      this.prompt = 'Oleada ' + d.wave + '/8 · Refuerzos y suministros'
+    }
+    if (d.frames >= d.nextSpawn) {
+      this.enemies = this.enemies.filter(e => e.hp > 0 || e.timer < 1)
+      const active = this.enemies.filter(e => e.hp && e.awake && distance(e, p) < 22).length
+      const count = d.wave < 5 || d.group % 3 ? 1 : 2
+      const lanes = entrances[d.index]
+      const roster = setlists[d.index]
+      for (let n = 0; n < count && active + n < 5; n++) {
+        const [x, z] = lanes[(d.group + n * 2) % lanes.length]
+        const safeLane = distance(p, { x, z }) < 5 ? lanes[(d.group + n * 2 + 1) % lanes.length] : [x, z]
+        this.spawn(roster[(d.group + n) % roster.length], safeLane[0], safeLane[1], true)
+      }
+      d.nextSpawn += d.wave < 3 ? 360 : d.wave < 6 ? 285 : 225
+      d.group++
+    }
+    d.frames++
+    d.remaining = (DEFENSE_FRAMES - d.frames) * DT
+    if (d.frames < DEFENSE_FRAMES) return
+    this.defense = undefined
+    this.towers[d.index] = true
+    this.emit('tower', tower)
+    if (this.towers.every(Boolean)) this.physics.openGate()
+    this.enemies = this.enemies.filter(e => e.id < d.firstEnemy && e.hp > 0)
+    this.waves.length = 0
+    this.lastTower = d.index
+    this.savedGuards = this.enemies.map(e => [e.kind, e.x, e.z])
+    this.checkpointTime = this.time
+    this.checkpointKills = this.kills
+    this.savedNotice = 3
+    p.hp = p.maxHp
   }
 
   private combat(input: Partial<Input>) {
@@ -348,6 +453,7 @@ export class Simulation {
       target.state = 'dead'
       target.speed = 0
       this.kills++
+      if (this.defense && !this.defense.paused) p.hp = Math.min(p.maxHp, p.hp + 4)
       this.emit('kill', target)
       if (target === this.boss) {
         this.stage = 'victory'

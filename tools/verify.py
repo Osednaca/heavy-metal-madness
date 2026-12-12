@@ -66,8 +66,9 @@ with sync_playwright() as pw:
         shot("menu")
         click("settings")
         click("close")
-        click("start")
+        click("campaign")
         page.wait_for_function("!!document.pointerLockElement")
+        assert diag()["campaign"]
         page.wait_for_timeout(1300)
         shot("entry")
         for i in range(3):

@@ -143,9 +143,7 @@ it('the opening runner telegraphs, hits, recovers, then defeats a stationary pla
   expect(sim.time).toBe(0)
 })
 
-it('plays from the spawn to victory by input alone', { timeout: 30_000 }, () => {
-  run(0, 6)
-  for (const tower of [0, 2, 1]) visit(tower)
+function defeatBoss() {
   run(0, -31.2)
   ticks(181)
   const phases = new Set<number>()
@@ -164,4 +162,87 @@ it('plays from the spawn to victory by input alone', { timeout: 30_000 }, () => 
   expect(sim.checkpoint).toBe(false)
   expect(sim.boss).toBeUndefined()
   expect(sim.towers.every(Boolean)).toBe(false)
+}
+
+it('plays from the spawn to victory by input alone', { timeout: 30_000 }, () => {
+  run(0, 6)
+  for (const tower of [0, 2, 1]) visit(tower)
+  defeatBoss()
+})
+
+it('pauses a defense outside the area and loses no time on re-entry', () => {
+  sim.campaign = true
+  sim.enemies.length = 0
+  run(0, 37)
+  run(35, 37)
+  run(35, 13)
+  expect(sim.defense?.index).toBe(1)
+  expect(sim.towers[1]).toBe(false)
+  run(35, 30)
+  expect(sim.defense?.paused).toBe(true)
+  const left = sim.defense?.remaining
+  ticks(90)
+  expect(sim.defense?.remaining).toBe(left)
+  run(35, 23)
+  expect(sim.defense?.paused).toBe(false)
+  expect(sim.defense!.remaining).toBeLessThan(left!)
+  sim.restart(false)
+  expect(sim.defense).toBeUndefined()
+})
+
+function holdTower(index: number) {
+  const waves = new Set<number>()
+  const p = sim.player
+  for (let frame = 0; frame < 11_000 && sim.defense && sim.stage === 'yard'; frame++) {
+    waves.add(sim.defense.wave)
+    const dist = (e: typeof sim.enemies[number]) => Math.hypot(e.x - p.x, p.z - e.z)
+    const foes = sim.enemies.filter(e => e.hp && e.awake).sort((a, b) => dist(a) - dist(b))
+    const target = foes[(frame % 240 > 154 && foes.length > 1) ? 1 : 0]
+    const jump = sim.waves.some(w => Math.abs(Math.hypot(w.x - p.x, w.z - p.z) - w.radius - 2.3) < .16)
+    if (!target) sim.step({ jump, reload: true })
+    else sim.step({ yaw: Math.atan2(target.x - p.x, p.z - target.z),
+      pitch: Math.atan2(target.y - p.y - .57, dist(target) + 1.65),
+      aim: true, weapon: 1, fire: true, jump })
+  }
+  expect(sim.stage, `tower ${index} at ${sim.time}s, ${sim.kills} kills`).toBe('yard')
+  expect(waves).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8]))
+  expect(sim.towers[index]).toBe(true)
+}
+
+it('wins the campaign with movement and combat input only, reversing the tower order', { timeout: 90_000 }, () => {
+  sim.campaign = true
+  run(0, 6)
+  for (const index of [2, 0, 1]) {
+    const path = paths[index]
+    for (const point of path) run(...point)
+    if (index === 1) run(32, 7)
+    holdTower(index)
+    for (const point of path.slice(0, -1).reverse()) run(...point)
+    run(0, 6)
+  }
+  expect(sim.time).toBeGreaterThan(504)
+  defeatBoss()
+})
+
+it('restores the last defended tower on defeat and clears progress for a new run', { timeout: 30_000 }, () => {
+  sim.campaign = true
+  run(0, 6)
+  for (const point of paths[2]) run(...point)
+  holdTower(2)
+  const { time, kills } = sim
+  run(-12, -15)
+  run(-12, 6)
+  for (const point of paths[0]) run(...point)
+  ticks(60 * 60)
+  expect(sim.stage).toBe('defeat')
+  sim.restart()
+  expect(sim.time).toBe(time)
+  expect(sim.kills).toBe(kills)
+  expect(sim.player.hp).toBe(100)
+  expect(sim.towers).toEqual([false, false, true])
+  expect(sim.checkpoint).toBe(false)
+  expect(sim.defense).toBeUndefined()
+  sim.restart(false)
+  expect(sim.towers.some(Boolean)).toBe(false)
+  expect(sim.player.x).toBe(SPAWN.x)
 })
