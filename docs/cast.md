@@ -2,7 +2,9 @@
 
 La versión de juego carga los cinco modelos locales de `public/models/cast/`. El visor solicita únicamente el personaje que se está mirando. Si no se puede abrir una malla, se conserva la variante procedural de `src/assets/actors.ts`, descrita en [Arte de Hell’s Junkyard](art.md). La partida utiliza esa misma familia de respaldo para niveles de detalle lejanos de enemigos comunes.
 
-El diseño toma las siluetas y el color de la lámina de referencia del proyecto. Los cuerpos, el aparejo de once huesos y la pintura de vértices se generaron de forma reproducible en Blender 5.2.2 LTS mediante el script local. Ningún GLB de Meshy interviene en este proceso. Los modelos usan materiales de color interpolado, iluminación de Three.js y sombreado facetado. No incluyen mapas PBR externos.
+El diseño toma las siluetas y el color de la lámina de referencia del proyecto. Blender 5.2.2 LTS genera los cuerpos, el aparejo de once huesos y la pintura de vértices mediante el script local. Se puede ejecutar en segundo plano sin abrir Blender ni conectar el MCP. No requiere Meshy ni mapas PBR externos.
+
+Los perfiles de rostro, brazos, torso, ropa y botas comparten vértices y normales suavizadas. Los mechones de pelo y la cresta siguen secciones curvas que se estrechan hacia la punta. Los remates planos conservan una arista definida. Las hombreras del Blindado y los altavoces del Amplificador y del Coloso forman parte de la malla de Blender.
 
 ## Regeneración
 
@@ -13,16 +15,18 @@ Desde la raíz del proyecto, ejecutar en PowerShell con Blender instalado en la 
 npm test -- src/assets --maxWorkers=1
 ```
 
-Se reemplazan solo los cinco GLB de la tabla. Los accesorios distintivos, el emblema de la espalda, el brillo de los ojos y el reactor se acoplan después al esqueleto en `actors.ts`. La postura de reposo mantiene los brazos abajo, pies en el origen y frente a −Z. Cada personaje utiliza un árbol de huesos propio y comparte la geometría. Las articulaciones de pesos rígidos, los gestos de combate y la respiración con AnimationMixer se animan al ejecutar el juego. Los GLB contienen el aparejo en reposo, sin desplazamiento de raíz ni clips horneados.
+Se reemplazan solo los cinco GLB de la tabla. El emblema de la espalda, el brillo de los ojos y el reactor se acoplan después al esqueleto en `actors.ts`. La postura de reposo mantiene los brazos abajo, pies en el origen y frente a −Z. Cada personaje utiliza un árbol de huesos propio y comparte la geometría. Los pesos se interpolan en codos y rodillas. Los gestos de combate y la respiración se animan al ejecutar el juego.
+
+Al superar los 26 m, los enemigos comunes cambian a geometría simplificada. Los índices de sus huesos se traducen por nombre al orden del esqueleto importado. A menos de 22 m vuelve la malla original.
 
 | Modelo | Archivo | Triángulos de cuerpo | Bytes |
 | --- | --- | ---: | ---: |
-| El Exiliado | hero.glb | 7488 | 644572 |
-| Corredor | runner.glb | 6760 | 567824 |
-| Amplificador | amp.glb | 6760 | 567820 |
-| Blindado | tank.glb | 6760 | 567820 |
-| El Coloso | boss.glb | 7592 | 653932 |
+| El Exiliado | hero.glb | 13172 | 616172 |
+| Corredor | runner.glb | 12208 | 573988 |
+| Amplificador | amp.glb | 13736 | 655328 |
+| Blindado | tank.glb | 12776 | 595696 |
+| El Coloso | boss.glb | 14396 | 679884 |
 
 ## Comprobación
 
-Las pruebas leen los archivos con el parser real de GLTFLoader y verifican color, articulaciones, encuadre vertical, instancias independientes y animación. La inspección aislada en Chromium headless mediante Playwright a 1152 × 648 cubrió entrada, frente y espalda del protagonista, torre I y arena del jefe junto a los coches nuevos. En la vista inicial se registraron 137 llamadas de dibujo y 364540 triángulos de escena, sin sombras dinámicas. Tras liberar el mundo quedaron 0 geometrías y 1 textura informadas por el renderizador. La captura de evaluación precedió los ajustes de boca y ojos del Exiliado y las costillas del reactor. Son medidas de una escena local, no una prueba de rendimiento sostenido.
+Las pruebas leen los archivos con GLTFLoader y verifican color, normales unitarias, pesos mixtos y normalizados, encuadre vertical, instancias independientes, animación y cambio de detalle. La inspección local en Chromium mediante Playwright a 1500 × 880 cubrió los cinco personajes, el frente y la espalda del protagonista y el arranque de la campaña. En una muestra de la entrada se registraron 134 llamadas de dibujo y 479690 triángulos de escena. El recuento varía con la cámara y los enemigos visibles.

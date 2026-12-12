@@ -41,10 +41,9 @@ function duplicateRig(template:T.SkinnedMesh) {
 function outfit(kind:Kind, spine:T.Bone) {
   const f = new Forge()
   if (kind === 'hero') {
-    jackal(f, [0, .261, .199], .352)
+    jackal(f, [0, .261, .199], .287)
   } else if (kind === 'amp' || kind === 'boss') {
     for(const s of [-1,1]){
-      cab(f,rust,[s*.415,.501,0],kind==='boss'?.369:.283,-1)
       for(let i=0;i<2;i++){
         const x=s*(.377+i*.083)
         f.pipe(steel,[x,.517,.106],[x,.852-i*.065,.126],.033)
@@ -64,11 +63,12 @@ function outfit(kind:Kind, spine:T.Bone) {
     }
   } else if (kind === 'tank') {
     for(const s of [-1,1]){
-      f.oval(rust,[s*.297,.472,0],[.157,.12,.161])
       for(let i=0;i<4;i++)f.pipe(steel,[s*.32,.53,.062*i-.09],[s*.411,.67,.083*i-.12],.025,.001)
     }
   } else return
-  spine.add(f.mesh())
+  const details = f.mesh()
+  spine.add(details)
+  return details
 }
 
 function chain(f:Forge,x:number,y:number,z:number,side:number){
@@ -79,7 +79,7 @@ function chain(f:Forge,x:number,y:number,z:number,side:number){
   }
 }
 
-function sculpt(kind:Kind,coarse=false){
+function sculpt(kind:Kind,coarse=false, targetRig?:T.Bone[]){
   const hero=kind==='hero', boss=kind==='boss', armored=kind==='tank'||boss
   const skin=hero?0xc27b54:boss?0x756152:0x957968
   const coat=hero?leather:armored?iron:denim
@@ -214,8 +214,18 @@ function sculpt(kind:Kind,coarse=false){
       f.pipe(col,mid,[s*(.159+rand()*.173),1.214+rand()*.275,c*.264+.111],.042,.001,5)
     }
   }
-  const key=kind+(coarse?'-far':'')
-  if(!parts.has(key))parts.set(key,f.geometry())
+  const key=kind+(targetRig?'-far-glb':coarse?'-far':'')
+  if(!parts.has(key)){
+    const mesh = f.geometry()
+    // Blender and the fallback create the same bones in a different order.
+    // Translate the single rigid weight of each distant vertex once per model.
+    if(targetRig){
+      const map = bones.map(b=>targetRig.findIndex(t=>b.name===t.name))
+      const joint = mesh.getAttribute('skinIndex')
+      for(let i=0;i<joint.count;i++)joint.setX(i,map[joint.getX(i)])
+    }
+    parts.set(key,mesh)
+  }
   return {bones,geometry:parts.get(key)!}
 }
 
@@ -248,7 +258,9 @@ export function createActor(kind:Kind){
   const template=cast.get(kind)
   const {bones,geometry}=template?duplicateRig(template):sculpt(kind)
   refs.set(kind,(refs.get(kind)??0)+1)
-  const far=kind==='hero'||kind==='boss'?geometry:(parts.get(kind+'-far')??sculpt(kind,true).geometry)
+  const farKey=kind+(template?'-far-glb':'-far')
+  const far=kind==='hero'||kind==='boss'?geometry:
+    (parts.get(farKey)??sculpt(kind,true,template?bones:undefined).geometry)
   const root=new T.Group()
   root.name=kind
   const body=new T.SkinnedMesh(geometry,new T.MeshStandardMaterial({
@@ -262,7 +274,7 @@ export function createActor(kind:Kind){
   body.scale.setScalar(scales[kind])
   root.add(body)
   const byName=Object.fromEntries(bones.map(b=>[b.name,b]))
-  if(template)outfit(kind,byName.spine)
+  const details=template?outfit(kind,byName.spine):undefined
   const hero=kind==='hero'
   const gear=hero?[tool(0),tool(1),tool(2)]:[]
   if(hero) byName.elbow1.add(...gear)
@@ -328,6 +340,7 @@ export function createActor(kind:Kind){
   return {root,update,distance(meters:number){
     if(meters>26)body.geometry=far
     else if(meters<22)body.geometry=geometry
+    if(details)details.visible=body.geometry===geometry
   },dispose(){
     mixer.stopAllAction()
     mixer.uncacheRoot(body)
@@ -342,7 +355,7 @@ export function createActor(kind:Kind){
     refs.set(kind,count)
     if(!count){
       geometry.dispose(); parts.delete(kind)
-      if(far!==geometry){far.dispose();parts.delete(kind+'-far')}
+      if(far!==geometry){far.dispose();parts.delete(farKey)}
     }
   }}
 }

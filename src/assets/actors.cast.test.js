@@ -28,7 +28,22 @@ describe('Reparto exportado en Blender', () => {
         // GLTFLoader stores normalized RGBA16. The fallback has RGB32 instead.
         expect(body.geometry.getAttribute('color').itemSize).toBe(4)
         expect(body.geometry.index.count / 3).toBeLessThan(15000)
-        expect(body.geometry.getAttribute('skinIndex').count).toBe(body.geometry.getAttribute('position').count)
+        const { position, normal, skinIndex, skinWeight } = body.geometry.attributes
+        expect(skinIndex.count).toBe(position.count)
+        expect(normal.count).toBe(position.count)
+        // Smooth faces share vertices instead of splitting every triangle.
+        expect(position.count).toBeLessThan(body.geometry.index.count / 3)
+        let mixed = 0, maxNormalError = 0, maxWeightError = 0
+        for (let i = 0; i < position.count; i++) {
+          const length = Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i))
+          maxNormalError = Math.max(maxNormalError, Math.abs(length - 1))
+          const total = skinWeight.getX(i) + skinWeight.getY(i) + skinWeight.getZ(i) + skinWeight.getW(i)
+          maxWeightError = Math.max(maxWeightError, Math.abs(total - 1))
+          if (skinWeight.getY(i) > 0) mixed++
+        }
+        expect(maxNormalError).toBeLessThan(.01)
+        expect(maxWeightError).toBeLessThan(.001)
+        expect(mixed).toBeGreaterThan(0)
         const elbow = body.skeleton.getBoneByName('arm1')
         const other = twin.skeleton.getBoneByName('arm1')
         expect(elbow).not.toBe(other)
@@ -38,6 +53,18 @@ describe('Reparto exportado en Blender', () => {
         body.computeBoundingBox()
         expect(body.boundingBox.max.y).toBeGreaterThan(1.8)
         expect(body.boundingBox.min.y).toBeGreaterThan(-0.12)
+        if (['runner', 'amp', 'tank'].includes(spec.id)) {
+          first.distance(30)
+          expect(body.geometry.index.count).toBeLessThan(twin.geometry.index.count)
+          const far = body.geometry.attributes
+          const feet = new Set()
+          for (let i = 0; i < far.position.count; i++) {
+            if (far.position.getY(i) < .05) feet.add(body.skeleton.bones[far.skinIndex.getX(i)].name)
+          }
+          expect(feet).toEqual(new Set(['boot-1', 'boot1']))
+          first.distance(18)
+          expect(body.geometry).toBe(twin.geometry)
+        }
       } finally {
         first.dispose()
         second.dispose()

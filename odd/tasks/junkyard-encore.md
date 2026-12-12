@@ -3,7 +3,7 @@ Archivo odd/tasks/junkyard-encore.md · proyecto heavy-metal-madness · tema odd
 
 Objetivo: que la primera partida explique cómo pasar la puerta, que la banda suene como un grupo de metal y que las superficies no se vean cuadradas. El usuario autorizó tres temas por texto en la cuenta conectada de ElevenLabs Music hasta 10 000 créditos disponibles sin compras ni envío de archivos. Blender 5.2.2 en segundo plano. Sin Meshy, sin publicación. Conservar la partida rápida, el diseño original, la privacidad de las listas locales y los controles.
 ODD directo delegado por mapeo/preparación y alcance de varios archivos por unidad. Sin TDD configurado según proyecto y última tarea, pruebas ordinarias con npm test (vitest run), npm run typecheck, npm run build y Playwright Python local. RDD disabled/unmanaged global. Continuación de feature/hells-junkyard en 7f45931, ask-on-risk resuelto con feature-branch-chain elegido para la demo. Previsión 1700 líneas de autor sin generados. Un corte por unidad, revertible en orden inverso, sin PR. La referencia de 400 líneas es orientativa por unidad coherente con pruebas y documentación.
-- [ ] T Simplificar y explicar la defensa con área, carga por tiempo y bajas, progreso y puerta 3/3. Delegada por reglas, HUD y tests. Probar campaña y rápida.
+- [x] T Simplificar y explicar la defensa con área, carga por tiempo y bajas, progreso y puerta 3/3. Delegada por reglas, HUD y tests. Probar campaña y rápida.
 - [ ] P Esculpir y suavizar cuerpos y accesorios en Blender. Delegada por scripts, rig y modelos. Inspeccionar poses y triángulos.
 - [ ] W Suavizar elementos del escenario y coches con Blender, mejorar materiales y detalle a distancia. Delegada por geometría y GLB. Verificar modelos y rendimiento.
 - [x] M Generar tres temas en ElevenLabs Music, servirlos localmente, integrarlos en Metal Radio, sin síntesis de canciones. Delegada integración por reproductor y pruebas, producción gestionada por el responsable de la sesión. Verificar audio, selección, volumen y privacidad.
@@ -11,4 +11,6 @@ ODD directo delegado por mapeo/preparación y alcance de varios archivos por uni
 - [ ] Q Verificar flujos, recompilar vista y entrega estática, pruebas finales, capturas, documentación y mediciones. Delegada por recorrido de navegador y validación visual, con cierre local.
 M · 10ebbae (+517) Tres descargas verificado MP3 48 kHz de 120, 120 y 110 s. ElevenLabs Music v2 facturó 2700 créditos. Decodificación completa FFmpeg, 9 pruebas de audio, typecheck y python src/audio/verify.py --port 5261 correctos, selección, volumen, modo automático, archivos privados y 320–1440 px. Pendiente escucha humana. Corte M, RDD disabled/unmanaged.
 
-Progreso 517 líneas. Siguiente T, P, W, V y Q.
+T · 6042a02 (+486) 19/19 de simulación, typecheck y primer recorrido de Chromium en 5261. Primera defensa automática en 15,7 s de juego con cinco bajas y siguiente torre señalada. Las flechas de suelo posteriores se verifican con rutas de prueba y se repetirán en Q. Tiempo máximo dentro 30, 40 y 50 s, se conserva progreso al salir. Corte T, RDD disabled/unmanaged.
+
+Progreso 1003 líneas. Siguiente P, W, V y Q.
