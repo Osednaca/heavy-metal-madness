@@ -136,6 +136,7 @@ export class Simulation {
   time = 0
   kills = 0
   prompt = ''
+  interactableTower?: number
   checkpoint = false
   campaign = false
   defense?: Defense
@@ -214,6 +215,7 @@ export class Simulation {
     this.stage = 'yard'
     this.boss = undefined
     this.prompt = ''
+    this.interactableTower = undefined
     this.intro = this.stride = this.dodgeCooldown = this.vertical = this.invulnerable = 0
     this.events.length = this.waves.length = this.enemies.length = 0
     this.pickups = packs.map(([x, z, kind]) => ({ x, z, y: ground(x, z), kind, active: true }))
@@ -328,6 +330,7 @@ export class Simulation {
   private interact(input: Partial<Input>) {
     const p = this.player
     this.prompt = ''
+    this.interactableTower = undefined
     for (const pack of this.pickups) {
       if (!pack.active || distance(pack, p) > 1.8 || Math.abs(pack.y - p.y) > 1.6) continue
       if (pack.kind === 'health') {
@@ -353,6 +356,7 @@ export class Simulation {
       const meters = distance(tower, p)
       if (this.towers[index] || meters > (this.campaign ? 8 : 4) || Math.abs(tower.y - p.y) > 1.6) continue
       if (!input.interact && (!this.campaign || meters > AUTO_START_RADIUS)) {
+        this.interactableTower = index
         this.prompt = this.campaign ? 'Entra en el círculo o pulsa E para empezar' : 'E · Activar torre ' + NUMERALS[index]
         continue
       }

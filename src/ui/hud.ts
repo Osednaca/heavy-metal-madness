@@ -9,12 +9,13 @@ const weapon=get('#weapon'),ammo=get('#ammo'),reticle=get('.reticle'),radio=get(
 const prompt=get('#prompt'),boss=get('#boss'),bar=get('#boss i'),phase=get('#phase')
 const panel=get('.objective'),gate=get('#gateState'),instruction=get('#instruction')
 const charge=get('#charge'),fill=get('#charge i')
+const interact=get('[data-touch=interact]'),skip=get('[data-touch=skip]')
 let flash=0
 let feedback=''
 let until=0
 let lastTime=0
 
-function objective(sim:Simulation){
+function objective(sim:Simulation,touch:boolean){
   const p=sim.player
   const n=sim.towers.filter(Boolean).length
   const d=sim.defense
@@ -50,12 +51,13 @@ function objective(sim:Simulation){
   }else{
     goal.textContent='Ve a la torre '+NUMERALS[i]
     instruction.textContent=i===1 && p.y<1.4 && distance<21?'Sube por una rampa':
-      sim.campaign?'Entra en su círculo para activarla':'Acércate y pulsa E para activarla'
+      sim.campaign?'Entra en su círculo para activarla':touch?'Acércate y toca «Activar»':'Acércate y pulsa E para activarla'
   }
 }
 
 export function render(sim:Simulation, events:GameEvent[]){
   const p=sim.player
+  const touch=document.body.classList.contains('touch')
   if(sim.time<=lastTime){feedback='';until=0}
   lastTime=sim.time
   for(const event of events){
@@ -66,13 +68,13 @@ export function render(sim:Simulation, events:GameEvent[]){
     else continue
     until=sim.time+(event.type==='phase'?2.4:1.25)
   }
-  objective(sim)
+  objective(sim,touch)
   health.textContent='+ '+Math.ceil(p.hp)
   hud.classList.toggle('critical',p.hp<=25)
   vital.style.transform='scaleX('+p.hp/p.maxHp+')'
   weapon.textContent=WEAPONS[p.weapon].name
   ammo.textContent=p.reload>0?'Recargando':p.weapon?p.ammo[p.weapon]+' / '+p.reserve[p.weapon]:'∞'
-  radio.textContent='♫  '+audio.track+'   [M]'
+  radio.textContent=touch?'':'♫  '+audio.track+'   [M]'
   boss.hidden=!sim.boss
   if(sim.boss){
     phase.textContent=sim.boss.phase===2?'II':'I'
@@ -81,8 +83,22 @@ export function render(sim:Simulation, events:GameEvent[]){
   if(events.some(e=>e.type==='hit'||e.type==='kill')) flash=performance.now()+110
   reticle.classList.toggle('hit',performance.now()<flash)
   hud.classList.toggle('hurt',p.hit>0)
-  const hint=sim.time<8?'WASD · Moverse     Shift · Correr     Esc · Pausa':''
   const empty=p.weapon && !p.ammo[p.weapon] && !p.reload
+  if(touch){
+    ammo.parentElement!.classList.toggle('reloading',p.reload>0)
+    const tower=sim.interactableTower
+    const intro=sim.stage==='intro'
+    hud.classList.toggle('boss-intro',intro)
+    skip.hidden=!intro
+    interact.hidden=tower===undefined
+    if(tower!==undefined)interact.textContent='Activar torre '+NUMERALS[tower]
+    const hint=sim.time<5?'Desliza para mirar':''
+    prompt.textContent=intro||tower!==undefined?'':
+      empty?(p.reserve[p.weapon]?'Recarga':'Cambia de arma'):
+      sim.time<until?feedback:sim.defense?'':sim.prompt||hint
+    return
+  }
+  const hint=sim.time<8?'WASD · Moverse     Shift · Correr     Esc · Pausa':''
   prompt.textContent=sim.prompt || (sim.stage==='intro'?'Espacio · Omitir':
     empty?(p.reserve[p.weapon]?'R · Recargar':'1 · Cuchillo'):sim.time<until?feedback:hint)
 }

@@ -6,7 +6,7 @@ La meta es poder recorrer el desguace con ambos pulgares, mirar y disparar a la 
 ODD directo delegado por mapeo y preparación de más de cuatro ficheros. TDD sin configurar según proyecto y seguimiento anterior, verificación ordinaria con npm test (vitest run), npm run typecheck, npm run build y Playwright Python local. RDD disabled/unmanaged por preferencia global verificada. Rama feature/hells-junkyard desde f466a0c, entrega local ask-on-risk resuelta con feature-branch-chain. Sin PR, push ni merge. Previsión 1300 líneas de autor, seis cortes por unidad H > R > M > U > P > Q. Unas 400 líneas por tarea solo orientan, no se recortan pruebas ni estilo.
 - [x] H Añadir el nombre exacto en desarrollo y preview, sin comodines. Inline por un solo cambio mecánico de configuración tras mapeo delegado. Comprobar con peticiones locales y un nombre distinto.
 - [x] R Evitar giros espurios, preservar desplazamientos normales y pausa. Delegado por entrada, pruebas unitarias y automatización. Reproducir con movimiento y deltas atípicos.
-- [ ] M Conectar multitoque, movimiento analógico, vista, acciones y limpieza al motor. Delegado por varias fuentes y pruebas. Comprobar simultaneidad y cancelación sin captura de ratón.
+- [x] M Conectar multitoque, movimiento analógico, vista, acciones y limpieza al motor. Delegado por varias fuentes y pruebas. Comprobar simultaneidad y cancelación sin captura de ratón.
 - [ ] U Adaptar portada, mandos, HUD y menús para ambos formatos y orientación sin ocultar acciones. Delegado por varias vistas. Verificar tamaño, legibilidad y entrada táctil.
 - [ ] P Corregir el encuadre al girar el móvil. Comprobado en test-results/old-narrow.jpg a 390 × 844 que el personaje queda fuera del encuadre casi por completo. Delegado por cámara, simulación y pruebas. Mantener la mira y los límites de geometría también al apuntar.
 - [ ] Q Verificar y empaquetar web adaptativa. Delegado por pruebas y documentación, verificación y cierre locales. Build, Vitest, emulación táctil, partida de escritorio, captura y paquete.
@@ -15,4 +15,6 @@ H · 29911b4 (+1) Corte H, RDD disabled/unmanaged. Prueba HTTP local con cabecer
 
 R · 56cc3c0 (+94) Corte R, RDD disabled/unmanaged. En el código anterior, con W+D y una muestra de 2856 px se confirmaron 359,9° en seis pasos. Fallaron las cinco regresiones nuevas antes de la corrección. Pasaron 8/8 pruebas de cámara y controles tras filtrar muestras de más de 512 px o 0,8 rad y limitar el giro pendiente a 1 rad por eje. Siguen activos los giros sostenidos, escala 0,0022 y factor 0,66 al apuntar. Los recorridos automáticos subdividen desplazamientos irreales del ratón en tramos de 100 px. Se incorporó P tras revisar la vista de teléfono.
 
-Progreso 95 líneas. Siguiente M.
+M · 362ce7a (+324) Corte M, RDD disabled/unmanaged. 12/12 de controles por Vitest y npm run typecheck. Captura independiente por dedo, joystick analógico con zona muerta del 10 % y carrera desde el 86 %, arrastre sobre el disparo y control de precisión alternable. Gestos cancelados, pausa, pérdida de foco, rotación y presentación limpian los estados. En táctil se evita solicitar bloqueo del cursor.
+
+Progreso 419 líneas. Siguiente U y P.

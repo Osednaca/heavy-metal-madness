@@ -35,7 +35,6 @@
         <button class="primary" data-do="play"><span data-icon="play"></span> Jugar demo</button>
         <button class="preview" data-do="trailer"><span data-icon="play"></span>Ver tráiler</button>
       </div>
-      <div class="mobile">Para jugar necesitas un PC con teclado y ratón. <button data-do="link">Copiar enlace</button></div>
     </section>
     <footer>
       <button class="record" data-do="radio" aria-label="Abrir Metal Radio">
@@ -65,6 +64,41 @@
       <div class="vital"><b id="health"></b><div class="meter"><i></i></div></div>
       <div class="loadout"><span id="weapon"></span><b id="ammo"></b></div>
       <div id="prompt"></div>
+      <div id="touchControls" role="group" aria-label="Controles táctiles">
+        <button data-touch="pause" aria-label="Pausa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16" stroke-width="5"/></svg>
+        </button>
+        <button data-touch="move" aria-label="Moverse y correr">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path d="m43 11 7-5 7 5m-14 6 7-5 7 5M13 56l-5-6 5-6M87 44l5 6-5 6M44 85l6 5 6-5"/>
+          </svg>
+          <span></span>
+        </button>
+        <button data-touch="weapon" aria-label="Cambiar arma">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-5-5M21 16H4l5 5"/></svg>
+        </button>
+        <button data-touch="aim" aria-label="Apuntar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8"/><path d="M1 12h6m10 0h6M12 1v6m0 10v6m0-12v2"/>
+          </svg>
+        </button>
+        <button data-touch="jump" aria-label="Saltar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-8 8 8M12 3v14M4 21h16"/></svg>
+        </button>
+        <button data-touch="fire" aria-label="Disparar o atacar">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M9 20 2 15l10-1-3-9 7 6L23 1l-1 10 9-2-7 8 6 5-10-1 1 10-7-8-10 5z"/>
+          </svg>
+        </button>
+        <button data-touch="dodge" aria-label="Esquivar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4l5 8-9 8H2l9-8zM14 4h4l5 8-9 8h-4l9-8z"/></svg>
+        </button>
+        <button data-touch="reload" aria-label="Recargar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5m0-12v7h-7"/></svg>
+        </button>
+        <button data-touch="interact" hidden>Activar torre</button>
+        <button data-touch="skip" hidden>Omitir</button>
+      </div>
     </div>
     <div id="cinema" hidden><span id="filmTitle"></span><button data-do="skip">Omitir <kbd>Espacio</kbd></button></div>
     <div id="caption" aria-live="polite"></div>

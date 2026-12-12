@@ -7,6 +7,15 @@ const home=get('home'), screen=get('screen'), panel=get('panel'), hud=get('hud')
 const cinema=get('cinema'), arena=get('arena'), caption=get('caption')
 const modal=get('modal') as HTMLDialogElement, details=get('details')
 const mute=document.querySelector<HTMLButtonElement>('[data-do=mute]')!
+const touchMode=()=>document.body.classList.contains('touch')
+document.body.classList.toggle('touch',matchMedia('(pointer: coarse)').matches ||
+  (navigator.maxTouchPoints>0 && !matchMedia('(any-pointer: fine)').matches))
+// In a hybrid device the gesture that starts or resumes a game selects the input.
+document.addEventListener('pointerdown',event=>{
+  const action=(event.target as Element).closest<HTMLElement>('[data-do]')?.dataset.do
+  if(action && ['play','campaign','start','resume','retry','controls'].includes(action) && event.pointerType)
+    document.body.classList.toggle('touch',event.pointerType!=='mouse')
+})
 const settings:EngineSettings & {sync:number}={
   quality:'medium',resolution:1,shadows:false,post:true,sensitivity:1,sync:.75,
   reduced:matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -54,6 +63,7 @@ function show(name:string){
   home.hidden=name!=='home'
   arena.hidden=name==='home'||name==='loading'
   screen.hidden=['home','fly','trailer','play'].includes(name)
+  if(!screen.hidden)screen.scrollTop=0
   cinema.hidden=name!=='fly'&&name!=='trailer'
   arena.classList.toggle('arrival',name==='fly'&&!settings.reduced)
   hud.hidden=name!=='play'
@@ -71,9 +81,9 @@ const controls=button('radio','Metal Radio')+button('settings','Ajustes')+button
 function menu(paused=false){
   show(paused?'pause':'menu')
   const start=paused?button('resume','Reanudar',true)+button('retry',checkpoint?'Desde el punto de control':'Reiniciar'):
-    button('campaign','Nueva partida',true)+button('start','Partida rápida · Activa con E')
+    button('campaign','Nueva partida',true)+button('start',touchMode()?'Partida rápida':'Partida rápida · Activa con E')
   panel.innerHTML=`<span class="kicker">Heavy Metal Madness</span><h2>${paused?'Pausa':'Hell’s Junkyard'}</h2>
-  ${paused?'':'<p>Entra en el círculo de cada torre y quédate hasta que se cargue. Cada baja acelera la carga. Con las tres torres activas se abre la puerta de la calavera.</p>'}
+  ${paused?'':touchMode()?'<p>Defiende cada círculo para cargar las tres torres y abrir la puerta. En partida rápida solo tienes que tocar «Activar» junto a cada torre.</p>':'<p>Entra en el círculo de cada torre y quédate hasta que se cargue. Cada baja acelera la carga. Con las tres torres activas se abre la puerta de la calavera.</p>'}
   ${start+controls+button('fullscreen','Pantalla completa')+button(paused?'menu':'home',paused?'Volver al menú':'Volver a la portada')}`
 }
 function play(action:'resume'|'retry'|'start'|'campaign'){
@@ -132,6 +142,7 @@ async function load(film:'trailer'|'fly'){
 function dialog(title:string,html:string){
   details.innerHTML=`<h2 id="heading">${title}</h2>${html}`
   modal.showModal()
+  modal.scrollTop=0
 }
 modal.onclose=()=>{
   const video=details.querySelector('video')
@@ -211,7 +222,7 @@ async function characters(){
 }
 async function copy(feedback:boolean){
   const value=feedback?'Heavy Metal Madness · '+(summary||'Demo')+'\n'+details.querySelector('textarea')!.value:location.href
-  const notice=feedback?details.querySelector('output')!:get('notice')
+  const notice=modal.open?details.querySelector('output')!:get('notice')
   try{await navigator.clipboard.writeText(value);notice.textContent='Copiado'}
   catch{notice.textContent=value}
   clearTimeout(timer)
@@ -227,13 +238,20 @@ const actions:Record<string,()=>void>={
     <div class="social">${document.querySelector('.social')!.innerHTML}</div>
     <p>Comparte tu experiencia. Puedes copiar el resumen y enviarlo por el canal que prefieras.</p>
     <textarea rows="3" aria-label="Comentarios" placeholder="¿Qué cambiarías?"></textarea>
-    ${button('copy','Copiar resumen')}<output></output>`),
-  controls:()=>dialog('Controles',[
+    ${button('copy','Copiar resumen')+button('link','Copiar enlace')}<output></output>`),
+  controls:()=>dialog('Controles',(touchMode()?[
+    ['Moverse','Arrastra la palanca'],['Correr','Llévala al borde'],
+    ['Mirar','Desliza sobre el escenario'],['Disparar','Mantén la estrella y desliza'],
+    ['Apuntar','Toca la mira'],['Saltar / esquivar','Flecha / doble flecha'],
+    ['Cambiar arma','Toca la munición'],['Recargar','Flecha circular'],
+    ['Torre en campaña','Quédate en su círculo'],['Torre en partida rápida','Toca Activar junto a ella'],
+    ['Metal Radio','Abre Pausa']
+  ]:[
     ['Moverse / correr','WASD / Shift'],['Saltar / esquivar','Espacio / Ctrl'],
     ['Torre en campaña','Acércate o pulsa E'],['Torre en partida rápida','Pulsa E'],
     ['Acción / apuntar','Clic izq. / der.'],['Cambiar arma','1, 2, 3 / rueda'],['Recargar','R'],
     ['Metal Radio','M'],['Anterior / siguiente','J / K'],['Pausa','Esc']
-  ].map(([label,key])=>`<div class="controls">${label}<b>${key}</b></div>`).join('')),
+  ]).map(([label,key])=>`<div class="controls">${label}<b>${key}</b></div>`).join('')),
   fullscreen:async()=>{
     try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
     catch{get('notice').textContent='Pantalla completa no disponible';setTimeout(()=>get('notice').textContent='',2800)}

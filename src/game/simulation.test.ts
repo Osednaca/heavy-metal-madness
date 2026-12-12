@@ -184,6 +184,19 @@ it('plays from the spawn to victory by input alone', { timeout: 30_000 }, () => 
   defeatBoss()
 })
 
+it('offers a contextual action only in range of an idle tower in quick play', () => {
+  sim.enemies.length = 0
+  run(0, 6)
+  for (const [x,z] of paths[0]) run(x, z, false)
+  expect(sim.interactableTower).toBe(0)
+  run(-29, 25, false)
+  expect(sim.interactableTower).toBeUndefined()
+  run(-32, 25, false)
+  sim.step({ interact: true })
+  expect(sim.towers[0]).toBe(true)
+  expect(sim.interactableTower).toBeUndefined()
+})
+
 it('offers E from 8 m and charges the first tower in 30 seconds even without kills', () => {
   sim.campaign = true
   sim.enemies.length = 0
@@ -192,7 +205,9 @@ it('offers E from 8 m and charges the first tower in 30 seconds even without kil
   run(35, 17)
   expect(sim.defense).toBeUndefined()
   expect(sim.prompt).toContain('E')
+  expect(sim.interactableTower).toBe(1)
   sim.step({ interact: true })
+  expect(sim.interactableTower).toBeUndefined()
   expect(sim.defense?.index).toBe(1)
   expect(sim.defense?.duration).toBe(30)
   for (let i = 1; i < 30 * 60; i++) {

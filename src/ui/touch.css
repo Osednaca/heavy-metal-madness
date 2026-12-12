@@ -1,0 +1,157 @@
+#touchControls{display:none}
+
+.touch{
+  --top:max(12px,env(safe-area-inset-top));
+  --bottom:max(16px,env(safe-area-inset-bottom));
+  --left:max(16px,env(safe-area-inset-left));
+  --right:max(16px,env(safe-area-inset-right));
+  -webkit-text-size-adjust:100%;
+}
+.touch #screen{
+  padding:max(4vh,var(--top)) max(6vw,var(--right)) max(4vh,var(--bottom)) max(6vw,var(--left));
+  overscroll-behavior:contain;background:linear-gradient(100deg,#080706f2,#10080783)
+}
+.touch #panel button{min-height:44px;font-weight:700;letter-spacing:.03em}
+.touch #panel .menu-item{font-size:clamp(16px,2.6vmax,22px)}
+.touch #panel h2{font-weight:900}
+.touch #modal{max-height:calc(100% - var(--top) - var(--bottom));max-width:calc(100% - var(--left) - var(--right))}
+.touch #details h2{margin-right:32px;overflow-wrap:anywhere;font-size:clamp(24px,6vw,38px)}
+.touch .controls{font-size:14px}
+.touch .controls b{text-align:right;max-width:56%;color:#ffbb89}
+.touch #cinema kbd{display:none}
+.touch #cinema button{
+  right:var(--right);bottom:calc(var(--bottom) - 7vh);padding:8px 18px;
+  min-height:44px;background:#130b08ab;font-weight:bold
+}
+@media (max-height:680px) and (orientation:portrait){
+  .touch #panel .kicker{font-size:12px;margin-bottom:.5em}
+  .touch #panel h2{font-size:clamp(26px,8vw,38px)}
+  .touch #panel>p{font-size:14px;line-height:1.32;margin:.6em 0 1em}
+  .touch #panel .primary{margin-block:0}
+}
+@media (orientation:landscape) and (max-height:580px){
+  .touch #panel:has([data-do=controls]){
+    display:grid;grid-template-columns:1.25fr 1fr;column-gap:4vw;align-items:center;
+    grid-template-rows:repeat(5,minmax(44px,auto));max-width:780px
+  }
+  .touch #panel :is(.kicker,h2,p,.primary,[data-do=start],[data-do=retry]){grid-column:1}
+  .touch #panel .kicker{font-size:11px;align-self:end;margin-bottom:5px}
+  .touch #panel h2{font-size:clamp(24px,4.35vw,42px);margin:0}
+  .touch #panel>p{font-size:14px;margin:6px 0 12px;line-height:1.3}
+  .touch #panel .primary{font-size:17px;margin:0;justify-self:start}
+  .touch #panel .menu-item{text-align:left;padding-inline:4px;font-size:15px}
+  .touch #panel [data-do=radio]{grid-area:1/2}
+  .touch #panel [data-do=settings]{grid-area:2/2}
+  .touch #panel [data-do=controls]{grid-area:3/2}
+  .touch #panel [data-do=fullscreen]{grid-area:4/2}
+  .touch #panel :is([data-do=home],[data-do=menu]){grid-area:5/2}
+}
+
+/* Movement and fire share the same surface as the free-look gestures. */
+.touch #arena{
+  --unit:clamp(44px,12vmin,62px);
+  --stick:clamp(104px,32vmin,158px);
+  --loadout:calc(var(--bottom) + var(--stick) + 12px);
+  --metal:#140f0baa;
+  --rim:#ffe0c39e;
+}
+.touch #game,.touch #hud,.touch #touchControls{
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent
+}
+.touch #touchControls{display:block;inset:0;pointer-events:auto}
+.touch [data-touch]{
+  position:absolute;display:grid;place-items:center;box-sizing:border-box;
+  width:var(--unit);height:var(--unit);border:1px solid var(--rim);
+  background:var(--metal);border-radius:50%;color:var(--paper);
+  box-shadow:inset 0 0 0 3px #110a074d,0 1px 5px #1609005c;
+  touch-action:none;transition:none
+}
+.touch [data-touch] *{pointer-events:none}
+.touch [data-touch] svg{
+  width:54%;height:54%;stroke:currentColor;fill:none;stroke-width:2.35;
+  stroke-linecap:square;stroke-linejoin:miter
+}
+.touch [data-touch=pause]{top:var(--top);right:var(--right);border-radius:12%;width:44px;height:44px}
+.touch [data-touch=move]{
+  width:var(--stick);height:var(--stick);left:var(--left);bottom:var(--bottom);
+  background:radial-gradient(#1b0b0778 44%,#1309024f 45%);border-style:dashed
+}
+.touch [data-touch=move] svg{position:absolute;width:100%;height:100%;stroke-width:2;opacity:.82}
+.touch [data-touch=move] span{
+  width:36%;aspect-ratio:1;border-radius:50%;border:2px solid #ffe6cb;
+  background:#39251bd9;box-shadow:inset 0 0 0 3px #3c1a09ab,0 2px 5px #0006;
+  transform:translate(var(--stick-x,0),var(--stick-y,0))
+}
+.touch [data-touch=move].pressed span{background:#ff6129}
+.touch [data-touch=weapon],.touch #hud .loadout{
+  bottom:var(--loadout);left:var(--left);width:max(114px,var(--stick));height:46px
+}
+.touch [data-touch=weapon]{border-radius:4px;justify-items:end;padding-right:8px}
+.touch [data-touch=weapon] svg{width:22px;height:22px}
+.touch #hud .loadout{
+  z-index:1;max-width:none;text-align:left;font-size:14px;
+  display:flex;flex-direction:column;justify-content:center;
+  padding-left:8px;letter-spacing:.025em;pointer-events:none
+}
+.touch .loadout #ammo{font-size:1.22em;line-height:1.1}
+.touch .loadout.reloading #ammo{font-size:12px;text-transform:none}
+.touch [data-touch=aim],.touch [data-touch=reload]{
+  right:calc(var(--right) + 1.46 * var(--unit))
+}
+.touch [data-touch=aim]{bottom:calc(var(--bottom) + 2.94 * var(--unit))}
+.touch [data-touch=reload]{bottom:var(--bottom)}
+.touch [data-touch=jump],.touch [data-touch=dodge]{right:var(--right)}
+.touch [data-touch=jump]{bottom:calc(var(--bottom) + 2.18 * var(--unit))}
+.touch [data-touch=dodge]{bottom:calc(var(--bottom) + .76 * var(--unit))}
+.touch [data-touch=fire]{
+  width:calc(1.5 * var(--unit));height:calc(1.5 * var(--unit));
+  right:calc(var(--right) + 1.21 * var(--unit));bottom:calc(var(--bottom) + 1.22 * var(--unit));
+  background:#b53910b0;border:2px solid #ff9964;box-shadow:inset 0 0 0 4px #360c0869,0 1px 5px #290a079c
+}
+.touch [data-touch=fire] svg,.touch [data-touch=dodge] svg{fill:currentColor;stroke:none}
+.touch [data-touch=interact],.touch [data-touch=skip]{
+  left:50%;transform:translateX(-50%);width:auto;height:48px;padding:0 20px;
+  bottom:calc(var(--bottom) + 15px);background:#ff6129;color:#160c09;
+  font:17px var(--display);letter-spacing:.04em;text-transform:uppercase;
+  white-space:nowrap;border-radius:4px
+}
+.touch [data-touch].pressed:not([data-touch=move]){border-color:var(--paper);background:#e24919}
+.touch #hud.boss-intro :is([data-touch]:not([data-touch=skip],[data-touch=pause]),.reticle,.loadout,.vital,#boss){display:none}
+
+/* Leave the centre ray and the route to the next tower clear. */
+.touch #hudRadio,.touch #hud:has(#boss:not([hidden])) .objective{display:none}
+.touch .objective{
+  top:var(--top);left:var(--left);max-width:min(46vw,310px);
+  font-size:14px;padding:6px 14px 6px 8px;letter-spacing:.02em
+}
+.touch .objective small{font-size:12px;margin-top:3px;letter-spacing:0}
+.touch .objective b,.touch #health,.touch #ammo,.touch #prompt{font-weight:700}
+.touch #gateState{font-size:10px;margin-top:0;letter-spacing:.055em}
+.touch #charge{margin:.22em 0;height:.3em}
+.touch .vital{
+  bottom:auto;left:auto;right:calc(var(--right) + 62px);top:var(--top);
+  font-size:16px;width:clamp(84px,18vw,165px);text-align:right
+}
+.touch .vital .meter{height:6px}
+.touch #boss{left:var(--left);top:var(--top);width:42vw;transform:none;text-align:left}
+.touch #caption{bottom:calc(var(--bottom) + 80px);width:max-content;max-width:82%;pointer-events:none}
+.touch #prompt{
+  font-size:13px;bottom:calc(var(--bottom) + 15px);
+  width:max-content;max-width:calc(100% - 2 * var(--stick) - var(--left) - var(--right) - 48px);
+  padding:6px 10px;letter-spacing:.035em
+}
+@media (max-height:330px){
+  .touch #arena{--stick:96px;--loadout:calc(var(--bottom) + var(--stick) + 6px)}
+  .touch .objective{padding-block:4px}
+  .touch .objective small{margin-top:1px}
+}
+@media (max-aspect-ratio:11/10){
+  .touch .vital{top:calc(var(--top) + 54px);right:var(--right);width:21vw;font-size:14px}
+  .touch .objective{max-width:calc(79vw - var(--left) - var(--right) - 14px)}
+  .touch #boss{width:60vw}
+  .touch [data-touch=interact]{bottom:calc(var(--bottom) + 4.4 * var(--unit))}
+  .touch #prompt{
+    top:calc(var(--top) + max(122px,18vh));bottom:auto;max-width:84%
+  }
+}
