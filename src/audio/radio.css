@@ -1,0 +1,115 @@
+.metal-radio {
+  --accent-radio: #ff5938;
+  --metal-line: #ffffff30;
+  background: linear-gradient(125deg, #242122, #100f10 58%);
+  color: #efeae3;
+  border: 1px solid #68615c;
+  border-top: 3px solid var(--accent-radio);
+  margin: auto;
+  position: fixed;
+  inset: 0;
+  width: min(590px, 96vw);
+  max-width: 96vw;
+  height: auto;
+  max-height: 94dvh;
+  padding: clamp(14px, 3vw, 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 15px/1.35 Arial, sans-serif;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow: 0 24px 85px #000a;
+  color-scheme: dark;
+}
+.metal-radio::backdrop { background: #08070adc; backdrop-filter: blur(5px) }
+.metal-radio, .metal-radio * { box-sizing: border-box }
+.metal-radio :is(h2, p, ul) { margin: 0; padding: 0 }
+.metal-radio button {
+  cursor: pointer;
+  text-transform: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 9px;
+  margin: 0;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.metal-radio button:hover, .metal-radio button[aria-pressed=true] { color: var(--accent-radio) }
+.metal-radio button:disabled { opacity: .3; cursor: default }
+.metal-radio :focus-visible { outline: 2px solid #53e5f0; outline-offset: -2px }
+.metal-radio svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8 }
+.metal-radio .mr-title, .mr-controls, .mr-mode, .metal-radio li { display: flex; align-items: center }
+.metal-radio h2, .metal-radio strong {
+  font-family: var(--display, Impact), 'Arial Narrow', sans-serif;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+.metal-radio h2 { font-size: clamp(28px, 6.8vw, 46px); margin-right: auto }
+.metal-radio em { color: var(--accent-radio); font-style: inherit }
+.mr-deck {
+  margin: 16px 0;
+  padding: 15px 8px;
+  text-align: center;
+  border-block: 1px solid var(--metal-line);
+  background: repeating-linear-gradient(0deg, #ffffff04 0 1px, transparent 1px 4px), #090909;
+}
+.mr-deck small { color: #b2aaa1; font: bold 10px monospace; text-transform: uppercase; letter-spacing: .16em }
+.mr-deck strong { display: block; margin-top: 6px; font-size: 27px }
+.mr-deck strong, .metal-radio li button:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mr-eq { display: flex; gap: 3px; height: 52px; margin: 6px 8px 16px }
+.mr-eq i {
+  flex: 1;
+  transform-origin: bottom;
+  background: linear-gradient(#ffd27f, #ff6722 40%, #e43210);
+}
+.mr-controls { justify-content: center; gap: clamp(1px, 2vw, 12px) }
+.mr-controls [data-radio=play] {
+  background: var(--accent-radio);
+  color: #100f10;
+  width: 54px;
+  height: 46px;
+  transform: skew(-7deg);
+}
+.mr-controls [data-radio=play]:hover { color: #000; background: #ff906a }
+.mr-controls [data-radio=play] svg { fill: currentColor; transform: skew(7deg) }
+.mr-volumes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px }
+.mr-volumes label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: bold;
+  font-size: 13px;
+  color: #dfd7ce;
+}
+.mr-volumes input { cursor: pointer; accent-color: var(--accent-radio); margin: 0; width: 65%; min-width: 0; height: 26px }
+.mr-mode { gap: 8px; margin: 18px 0 10px }
+.mr-mode button { border: 1px solid var(--metal-line); flex: 1; font-size: 14px; font-weight: bold }
+.mr-mode [aria-pressed=true] { border-color: var(--accent-radio); background: #ff592212 }
+.metal-radio [data-radio=upload] { border: 1px dashed #77706c; width: 100%; font-size: 14px; min-height: 52px }
+.mr-over [data-radio=upload] { border-color: #53e5f0; color: #53e5f0 }
+.metal-radio p:not(:empty) { color: #bdb5ae; font-size: 13px; margin-top: 14px }
+.metal-radio p[role=status] { color: #ffb976 }
+.metal-radio ul { list-style: none; max-height: 160px; overflow: auto }
+.metal-radio li { border-bottom: 1px solid var(--metal-line) }
+.metal-radio li button:first-child { display: block; flex: 1; text-align: left }
+.mr-active { color: var(--accent-radio) }
+.mr-error { text-decoration: line-through; color: #a19b96 }
+@media (max-width: 490px) {
+  .mr-volumes label { flex-direction: column; align-items: flex-start }
+  .mr-volumes input { width: 100% }
+  .mr-mode button { font-size: 13px }
+  .mr-eq { height: 38px }
+  .mr-deck strong { font-size: 23px }
+}
