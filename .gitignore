@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.engram/
+.env*
+*.log
+__pycache__/
+test-results/
