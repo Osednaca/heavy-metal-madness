@@ -1,9 +1,11 @@
 import { Effects } from './effects'
+import { BattleSamples } from './samples'
 import { RadioDialog } from './radio'
 import { Soundtrack, transitionDelay, type Scene } from './score'
 import { Playlist, Spectrum, type Track } from './signal'
 
 const defaults = { master: .8, music: .65, effects: .85, voice: 1 }
+const base = new URL(import.meta.env.BASE_URL, document.baseURI).href
 export type Channel = keyof typeof defaults
 
 function preferences() {
@@ -32,18 +34,20 @@ function mixer(media: HTMLAudioElement) {
   const analyser = ctx.createAnalyser()
   analyser.fftSize = 2048
   analyser.smoothingTimeConstant = .35
-  analyser.connect(music)
+  // Lower the music briefly for dialogue without changing Metal Sync or user settings.
+  const duck = ctx.createGain()
+  analyser.connect(duck).connect(music)
   const fade = ctx.createGain()
   ctx.createMediaElementSource(media).connect(fade).connect(analyser)
   return {
     ctx, master, music, effects, voice, analyser,
-    fade, fx: new Effects(ctx, effects, voice),
+    fade, duck, samples: new BattleSamples(ctx, effects, voice, duck), fx: new Effects(ctx, effects),
   }
 }
 
 export class Radio {
   readonly list = new Playlist()
-  readonly score = new Soundtrack(new URL(import.meta.env.BASE_URL, document.baseURI).href)
+  readonly score = new Soundtrack(base)
   readonly levels = preferences()
   private media = new Audio()
   private loaded?: Track
@@ -88,7 +92,7 @@ export class Radio {
       if (document.hidden) {
         this.request++
         this.media.pause()
-        this.mix?.fx.stopVoice()
+        this.stopBattle()
         void context.suspend()
       } else {
         void this.unlock()
@@ -128,7 +132,8 @@ export class Radio {
       const gain = channel === 'master' && this.muted ? 0 : this.levels[channel]
       mix[channel].gain.setTargetAtTime(gain, mix.ctx.currentTime, .015)
     }
-    if (this.muted || !this.levels.master || !this.levels.voice) mix.fx.stopVoice()
+    if (this.muted || !this.levels.master) mix.samples.stop()
+    else if (!this.levels.voice) mix.samples.stop(true)
   }
 
   volume(channel: Channel, percent: number) {
@@ -148,6 +153,7 @@ export class Radio {
     const delay = transitionDelay(this.scene, scene)
     this.scene = scene
     this.mix?.fx.ambient(scene !== 'menu')
+    if (scene === 'menu') this.stopBattle()
     clearTimeout(this.transition)
     const change = () => {
       if (this.local || this.paused || !this.score.follow(scene)) return
@@ -158,8 +164,22 @@ export class Radio {
     else change()
   }
 
-  sfx(name: string) {
-    if (!this.muted) this.mix?.fx.play(name, this.levels.master * this.levels.voice)
+  prepareBattle() {
+    return this.mix?.samples.prepare(base)
+  }
+
+  stopBattle() {
+    this.mix?.samples.stop()
+  }
+
+  stopLine() {
+    this.mix?.samples.stop(true)
+  }
+
+  sfx(name: string, boss = false) {
+    if (!this.mix || document.hidden || this.muted || !this.levels.master) return
+    if (!(name === 'intro' ? this.levels.voice : this.levels.effects)) return
+    if (!this.mix.samples.play(name, boss)) this.mix.fx.play(name)
   }
 
   setSync(intensity: number, reducedMotion: boolean) {

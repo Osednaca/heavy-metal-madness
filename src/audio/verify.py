@@ -18,6 +18,87 @@ def tone(fmt, hz):
     }
 
 
+def battle(page, requests):
+    assert not any("/fx/" in url for url in requests)
+    page.evaluate("""async () => {
+        await radio.prepareBattle()
+        await radio.prepareBattle()
+        const {ctx, voice, effects} = radio.mix
+        window.peak = bus => {
+            const meter = ctx.createAnalyser()
+            bus.connect(meter)
+            const data = new Float32Array(meter.fftSize)
+            return () => {
+                meter.getFloatTimeDomainData(data)
+                return Math.max(...data.map(Math.abs))
+            }
+        }
+        window.voicePeak = peak(voice)
+        window.fxPeak = peak(effects)
+        radio.setScene('menu')
+    }""")
+    urls = [url for url in requests if "/fx/" in url]
+    assert len(urls) == len(set(urls)) == 8, urls
+    names = ["shotgun", "smg", "hit", "kill", "wave", "charge", "slam", "intro"]
+    assert sorted(page.evaluate("Array.from(radio.mix.samples.clips.keys())")) == sorted(names)
+    page.wait_for_function("fxPeak() < .005")
+    page.evaluate("radio.volume('effects', 0); radio.sfx('intro')")
+    page.wait_for_function("voicePeak() > .02 && radio.mix.duck.gain.value < .73")
+    assert page.evaluate("fxPeak() < .005")
+    page.evaluate("radio.volume('voice', 0)")
+    page.wait_for_function("voicePeak() < .005 && radio.mix.duck.gain.value > .99")
+    page.evaluate("radio.sfx('intro'); radio.volume('effects', 85)")
+    page.wait_for_timeout(150)
+    assert page.evaluate("voicePeak() < .005 && radio.mix.duck.gain.value > .99")
+    for name in names[:-1]:
+        page.evaluate("name => radio.sfx(name, name === 'charge')", name)
+        page.wait_for_function("fxPeak() > .02", timeout=1600)
+        page.evaluate("radio.stopBattle()")
+        page.wait_for_function("fxPeak() < .005")
+    page.evaluate("radio.volume('voice', 100); radio.sfx('intro')")
+    page.wait_for_function("voicePeak() > .02")
+    page.wait_for_function("voicePeak() < .005 && radio.mix.duck.gain.value > .99", timeout=5000)
+    assert page.evaluate("radio.levels.music === .65")
+    print("Battle samples, voice and duck OK")
+
+
+def live(page, port):
+    """Use the public player controls and count actual starts of the decoded line."""
+    errors = []
+    requests = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: requests.append(request.url))
+    page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+    assert not any("/fx/" in url for url in requests)
+    page.locator('[data-do="trailer"]:visible').first.click()
+    page.locator('[data-do="live"]').click()
+    page.wait_for_function("window.__THREE_GAME_DIAGNOSTICS__?.mode === 'trailer'", timeout=60000)
+    page.evaluate("""async () => {
+        const url = performance.getEntriesByType('resource').find(r => r.name.includes('/src/audio/index.ts'))
+        window.radio = (await import(url.name)).audio
+        window.lines = 0
+        const start = AudioBufferSourceNode.prototype.start
+        AudioBufferSourceNode.prototype.start = function(...args) {
+            if (this.buffer === radio.mix.samples.clips.get('intro')) ++window.lines
+            return start.apply(this, args)
+        }
+    }""")
+    page.wait_for_function("""() => !window.radio ||
+        (window.lines === 1 && radio.mix.duck.gain.value < .75) ||
+        window.__THREE_GAME_DIAGNOSTICS__?.mode !== 'trailer'""", timeout=60000)
+    assert page.evaluate("!!window.radio"), "The Vite page reloaded during playback"
+    assert page.evaluate("window.lines") == 1, errors
+    assert "¡Que tiemble el desierto!" in page.locator("#caption").inner_text()
+    page.wait_for_timeout(400)
+    assert page.evaluate("radio.mix.samples.active.get('intro').length === 1")
+    page.keyboard.press("Space")
+    page.wait_for_function("radio.mix.duck.gain.value > .99 && !radio.mix.samples.active.get('intro').length",
+                           timeout=1000)
+    assert page.evaluate("window.lines") == 1
+    assert not errors, errors
+    print("Live preview caption, line and skip OK")
+
+
 def verify(page, port):
     errors = []
     requests = []
@@ -72,11 +153,13 @@ def verify(page, port):
     page.locator("[data-radio=auto]").click()
     audible("motor-de-rabia")
     assert page.evaluate("radio.score.automatic && !radio.score.repeat")
+    battle(page, requests)
     page.evaluate("radio.toggle()")
     page.wait_for_function("radio.getBands().bass < .01")
     page.evaluate("radio.sfx('intro')")
     page.wait_for_timeout(200)
     assert page.evaluate("radio.getBands().bass < .01")
+    page.evaluate("radio.stopBattle()")
     page.evaluate("radio.toggle()")
     for width in (320, 390, 1440):
         page.set_viewport_size({"width": width, "height": 800})
@@ -121,9 +204,14 @@ def verify(page, port):
 if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument("--port", default=5173, type=int)
+    parser.add_argument("--live", action="store_true")
     args = parser.parse_args()
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(channel="chromium")
         print("Chromium", browser.version)
-        verify(browser.new_page(), args.port)
+        page = browser.new_page()
+        verify(page, args.port)
+        page.close()
+        if args.live:
+            live(browser.new_page(viewport={"width": 960, "height": 600}), args.port)
         browser.close()

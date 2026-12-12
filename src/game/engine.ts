@@ -43,8 +43,10 @@ export interface Engine {
 const defaults: EngineSettings = {
   quality: 'medium', resolution: 1, sensitivity: 1, shadows: false, post: false, reduced: false,
 }
+const bossLine = '¡Que tiemble el desierto!'
 
 export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Promise<Engine> {
+  void audio.prepareBattle()
   const scene = new Scene()
   const camera = new PerspectiveCamera(58, 1, 0.045, 500)
   const shot = new Shot(camera)
@@ -117,18 +119,23 @@ export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Pro
 
   function setCaption(text: string) {
     if (caption === text) return
+    if (caption === bossLine) audio.stopLine()
     caption = text
     hooks.onCaption(text)
   }
 
   function stop(next: Mode) {
     cancelAnimationFrame(frame)
+    audio.stopBattle()
     mode = next
     inputs.release()
   }
 
   function pause() {
-    if (mode === 'play') stop('paused')
+    if (mode === 'play') {
+      setCaption('')
+      stop('paused')
+    }
   }
 
   function run(next: Mode) {
@@ -190,8 +197,8 @@ export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Pro
   }
 
   function soundtrack(dt: number) {
-    for (const event of events) audio.sfx(event.type)
-    if (sim.stage === 'intro') setCaption('¡Que tiemble el desierto!')
+    for (const event of events) audio.sfx(event.type, event.enemyKind === 'boss')
+    if (sim.stage === 'intro') setCaption(bossLine)
     else setCaption('')
     if (sim.stage === 'victory') audio.setScene('victory')
     else if (sim.stage === 'defeat') audio.setScene('menu')
@@ -241,11 +248,11 @@ export async function createEngine(canvas: HTMLCanvasElement, hooks: Hooks): Pro
       }
       if (sim.stage === 'intro') advance(dt, true)
       audio.setScene('boss')
-      setCaption(t < 20 ? '¡Que tiemble el desierto!' : 'El Coloso')
+      setCaption(t < 20 ? bossLine : 'El Coloso')
     } else {
       setCaption('Heavy Metal Madness · Jugar demo')
     }
-    for (const event of events) audio.sfx(event.type)
+    for (const event of events) audio.sfx(event.type, event.enemyKind === 'boss')
     shot.trailer(sim, dt, t, settings.reduced)
     return t >= 28
   }

@@ -1,24 +1,9 @@
-// Pulse train plus formant filters. The fixed phrase has no network or
-// system-voice dependency and runs through the same voice fader on every OS.
-const formants: Record<string, number[]> = {
-  e: [480, 1830, 2550], i: [275, 2140, 2950], o: [440, 820, 2350],
-  m: [240, 1100], l: [350, 1240, 2780], r: [380, 1580], b: [215, 750],
-  k: [1700, 2720], t: [3400, 5300], d: [430, 2350], s: [4300, 6200],
-}
-const phrase: [string, number, number][] = [
-  ['k', .05, 0], ['e', .14, 111], [' ', .045, 0],
-  ['t', .05, 0], ['i', .075, 140], ['e', .23, 138], ['m', .085, 120],
-  ['b', .045, 105], ['l', .06, 115], ['e', .105, 111], ['l', .06, 104],
-  ['d', .04, 95], ['e', .09, 100], ['s', .115, 0], ['i', .08, 125],
-  ['e', .24, 142], ['r', .055, 112], ['t', .065, 0], ['o', .27, 88],
-]
-
 export class Effects {
   private noise: AudioBuffer
   private last = new Map<string, number>()
   private wind: GainNode
 
-  constructor(private ctx: AudioContext, private out: GainNode, private voice: GainNode) {
+  constructor(private ctx: AudioContext, private out: GainNode) {
     this.noise = ctx.createBuffer(1, 48000, 24000)
     const pcm = this.noise.getChannelData(0)
     for (let i = 0; i < pcm.length; i++) pcm[i] = Math.random() * 2 - 1
@@ -42,63 +27,11 @@ export class Effects {
 
   ambient(enabled: boolean) {
     this.wind.gain.setTargetAtTime(enabled ? .18 : 0, this.ctx.currentTime, .3)
-    if (!enabled) this.stopVoice()
   }
 
-  private speaking?: SpeechSynthesisUtterance
-
-  stopVoice() {
-    if (this.speaking) {
-      window.speechSynthesis.cancel()
-      this.speaking = undefined
-    }
-  }
-
-  private announce(volume: number) {
-    const synth = window.speechSynthesis
-    const voice = synth?.getVoices().find(v => v.localService && /^es[-_]/i.test(v.lang))
-    if (voice) {
-      this.stopVoice()
-      const line = new SpeechSynthesisUtterance('¡Que tiemble el desierto!')
-      line.lang = voice.lang
-      line.voice = voice
-      line.volume = volume
-      line.rate = .94
-      line.pitch = .68
-      this.speaking = line
-      line.onend = line.onerror = () => {
-        if (this.speaking === line) this.speaking = undefined
-      }
-      synth.speak(line)
-      return
-    }
-
-    let start = this.ctx.currentTime
-    for (const [symbol, duration, pitch] of phrase) {
-      for (const frequency of formants[symbol] ?? []) {
-        const source = pitch ? this.ctx.createOscillator() : this.ctx.createBufferSource()
-        if (source instanceof OscillatorNode) {
-          source.type = 'sawtooth'
-          source.frequency.value = pitch
-          source.frequency.exponentialRampToValueAtTime(pitch * .87, start + duration)
-        } else source.buffer = this.noise
-        const filter = this.ctx.createBiquadFilter()
-        filter.type = 'bandpass'
-        filter.frequency.value = frequency
-        filter.Q.value = 6
-        const gain = this.ctx.createGain()
-        gain.gain.setValueAtTime(0, start)
-        gain.gain.linearRampToValueAtTime(pitch ? 1.55 : .38, start + .009)
-        gain.gain.setTargetAtTime(0, start + duration - .014, .009)
-        source.connect(filter).connect(gain).connect(this.voice)
-        source.start(start)
-        source.stop(start + duration + .018)
-      }
-      start += duration
-    }
-  }
-
-  play(name: string, voiceVolume: number) {
+  // Foley and interface cues. Combat synthesis is only a fallback while loading
+  // or if an individual sample is missing.
+  play(name: string) {
     const now = this.ctx.currentTime
     if (now - (this.last.get(name) ?? -1) < (name === 'step' ? .2 : .045)) return
     this.last.set(name, now)
@@ -135,11 +68,6 @@ export class Effects {
       for (let i = 0; i < 4; i++) sound(1280 + i * 305, 1260 + i * 305, .14, .08, i * .024)
     }
     switch (name) {
-      case 'intro':
-        if (voiceVolume > 0) this.announce(voiceVolume)
-        sound(61, 34, 2.3, .28)
-        noise(230, 94, 2.4, .85)
-        break
       case 'phase':
         noise(430, 80, 2, 1.2)
         sound(100, 32, 1.7, .24, 0, 'sawtooth')

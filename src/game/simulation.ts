@@ -20,7 +20,9 @@ export interface Input {
 }
 export interface GameEvent extends Point {
   type: 'step' | 'jump' | 'dodge' | 'knife' | 'shotgun' | 'smg' | 'reload' | 'hit' | 'hurt'
-    | 'kill' | 'wave' | 'slam' | 'tower' | 'pickup' | 'intro' | 'phase' | 'victory' | 'defeat'
+    | 'kill' | 'charge' | 'wave' | 'slam' | 'tower' | 'pickup' | 'intro' | 'phase' | 'victory' | 'defeat'
+  enemyKind?: EnemyKind
+  yaw?: number
 }
 interface Actor extends Point {
   yaw: number
@@ -228,6 +230,12 @@ export class Simulation {
 
   private emit(type: GameEvent['type'], at: Point = this.player) {
     this.events.push({ type, x: at.x, y: at.y, z: at.z })
+  }
+
+  private enemyEvent(type: 'kill' | 'charge' | 'wave' | 'slam', enemy: Enemy) {
+    // The tower may remove this enemy before the renderer consumes the event.
+    const { x, y, z, kind, yaw } = enemy
+    this.events.push({ type, x, y, z, enemyKind: kind, yaw })
   }
 
   private spawn(kind: EnemyKind, x: number, z: number, awake = false) {
@@ -493,7 +501,7 @@ export class Simulation {
       target.state = 'dead'
       target.speed = 0
       this.kills++
-      this.emit('kill', target)
+      this.enemyEvent('kill', target)
       if (this.defense && !this.defense.paused) {
         p.hp = Math.min(p.maxHp, p.hp + 4)
         this.defense.bonus += CHARGE_PER_KILL
@@ -546,11 +554,13 @@ export class Simulation {
       if (e.timer > 0) return
       e.state = 'attack'
       e.timer = e.attack === 'charge' ? (e === this.boss ? .86 : .34) : .35
-      if (e.attack === 'slam') {
-        this.emit('slam', e)
+      if (e.attack === 'charge') {
+        this.enemyEvent('charge', e)
+      } else if (e.attack === 'slam') {
+        this.enemyEvent('slam', e)
         if (d <= stats.range && p.y < e.y + .9 && this.visible(e)) this.hurt(stats.damage)
-      } else if (e.attack !== 'charge') {
-        this.emit('wave', e)
+      } else {
+        this.enemyEvent('wave', e)
         for (let n = 0; n < (e.attack === 'pulse' ? 3 : 1); n++) {
           this.waves.push({ x: e.x, y: e.y, z: e.z, radius: -n * 5, hit: false,
             speed: e.phase === 2 ? 11 : 8, damage: stats.damage, maxRadius: e === this.boss ? 36 : 19 })
