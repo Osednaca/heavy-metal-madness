@@ -9,7 +9,7 @@ ODD directo delegado por mapeo y preparación de más de cuatro ficheros. TDD si
 - [x] M Conectar multitoque, movimiento analógico, vista, acciones y limpieza al motor. Delegado por varias fuentes y pruebas. Comprobar simultaneidad y cancelación sin captura de ratón.
 - [x] U Adaptar portada, mandos, HUD y menús para ambos formatos y orientación sin ocultar acciones. Delegado por varias vistas. Verificar tamaño, legibilidad y entrada táctil.
 - [x] P Corregir el encuadre al girar el móvil. Comprobado en test-results/old-narrow.jpg a 390 × 844 que el personaje queda fuera del encuadre casi por completo. Delegado por cámara, simulación y pruebas. Mantener la mira y los límites de geometría también al apuntar.
-- [ ] Q Verificar y empaquetar web adaptativa. Delegado por pruebas y documentación, verificación y cierre locales. Build, Vitest, emulación táctil, partida de escritorio, captura y paquete.
+- [x] Q Verificar y empaquetar web adaptativa. Delegado por pruebas y documentación, verificación y cierre locales. Build, Vitest, emulación táctil, partida de escritorio, captura y paquete.
 
 H · 29911b4 (+1) Corte H, RDD disabled/unmanaged. Prueba HTTP local con cabecera Host. Antes 403 en 4173 para el túnel, tras recargar 200 en 5173 y 4173 para el dominio pedido y loopback. Otros dos dominios, incluido un subdominio hermano, devuelven 403 en ambos. Preview hereda la lista del servidor. Sin conexiones a Cloudflare.
 
@@ -21,4 +21,6 @@ U · c0ff5fa (+321) Corte U, RDD disabled/unmanaged. Portada con Jugar, menú y 
 
 P · fd25403 (+70) Corte P, RDD disabled/unmanaged. Corrección gradual de hombro, retroceso de hasta 0,95 m y ampliación de hasta 18° antes de consultar la colisión. 10/10 de cámara y controles y typecheck. Proyección 390 × 844, 320 × 800, 768 × 1024 y regreso a 844 × 390 con y sin apuntado. Revisé en Chromium el personaje completo en vertical y el eje de la mira. El encuadre horizontal se conserva.
 
-Progreso 810 líneas. Siguiente Q.
+Q · 08ca063 (+265) Corte Q, RDD disabled/unmanaged. 73/73 de Vitest, typecheck y build aprobados, aviso por tamaño del módulo diferido de Rapier. Chromium verificó W+D con 0° para el salto y 0,22 rad para 100 px. Partida rápida de escritorio hasta victoria en 79,2 s, cero atascos o reintentos. tools/touch.py verificó ocho mandos y activación táctil en 10 s. La ruta ampliada chocó con una caja, luego llegó al jefe y se corrigió la prueba para validar su barra de vida. Última pasada 3/3, omisión y reinicio desde el punto de control, 3064 cuadros en la entrada, sin errores. verify.py y deployment.py correctos, guía de verificación auditada, cabecera del túnel admitida en 5173 y 4173. ZIP de 49 663 089 bytes íntegro, idéntico a los 35 archivos de dist. Capturas y límites en docs/verification.md. Sin prueba del ratón del usuario, teléfonos físicos ni túnel externo. Cadena local H > R > M > U > P > Q, sin publicación.
+
+Progreso 1075 líneas. Siguiente probar la demo en el teléfono habitual con el túnel activo hacia 4173 o 5173.
