@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export type Point = [number, number, number]
 export const steel = 0xa6a09a, iron = 0x434048, coal = 0x19171d, rust = 0x904024
@@ -9,6 +10,7 @@ export function random(seed: number) {
 }
 
 const box = new T.BoxGeometry()
+const cabinet = new RoundedBoxGeometry(1,1.22,.72,1,.075)
 const sphere = new T.IcosahedronGeometry(1,1)
 const stud = new T.IcosahedronGeometry(1,0)
 const sections = new Map<string,T.CylinderGeometry>()
@@ -55,6 +57,31 @@ export class Forge {
   box(color:number,p:Point,size:Point,r:Point=[0,0,0]){
     this.add(color,box,xyz(p),xyz(size),new T.Quaternion().setFromEuler(new T.Euler(...r)))
   }
+  cabinet(p:Point,size:number){
+    this.add(coal,cabinet,xyz(p),new T.Vector3().setScalar(size),new T.Quaternion())
+  }
+  // One continuous cross-section for the rim, rubber surround, cone and dust cap.
+  driver(p:Point,radius:number,front:number,steps:number){
+    const profile=[
+      [1,0,iron],[.98,.051,steel],[.94,.06,bone],[.91,.06,iron],
+      [.87,.081,coal],[.79,.097,iron],[.74,.065,coal],[.38,.015,iron],
+      [.32,.028,0x0f0e12],[.23,.082,0x242328],[0,.111,0x29242a],
+    ]
+    for(const [k,[r,d,color]] of profile.entries()){
+      const start=this.positions.length/3
+      for(let i=0;i<(r?steps:1);i++){
+        const angle=i*Math.PI*2/steps
+        this.v.set(p[0]+radius*r*Math.cos(angle),p[1]+front*radius*r*Math.sin(angle),p[2]+front*radius*d)
+        this.vertex(this.v.applyMatrix4(this.matrix),color)
+      }
+      if(k===0)continue
+      for(let i=0;i<steps;i++){
+        const a=start+i,b=start+(i+1)%steps
+        this.indices.push(a-steps,b-steps,r?b:start)
+        if(r)this.indices.push(a-steps,b,a)
+      }
+    }
+  }
   oval(color:number,p:Point,radii:Point,low=false){
     this.add(color,low?stud:sphere,xyz(p),xyz(radii),new T.Quaternion())
   }
@@ -99,14 +126,22 @@ export class Forge {
 
 export function cab(f:Forge, color:number, center:Point, size:number, front:number) {
   const [x,y,z]=center
-  f.box(coal,center,[size,size*1.22,size*.72])
+  if(size>=1)f.cabinet(center,size)
+  else f.box(coal,center,[size,size*1.22,size*.72])
   const plane=z+front*size*.36
   for(const s of [-1,1]){
-    f.box(color,[x+s*.47*size,y,plane],[.055*size,1.17*size,.04*size])
-    f.box(color,[x,y+s*.56*size,plane],[.98*size,.055*size,.04*size])
+    f.box(color,[x+s*.454*size,y,plane],[.044*size,1.115*size,.04*size])
+    f.box(color,[x,y+s*.56*size,plane],[.949*size,.045*size,.04*size])
+    if(size>=1)for(const u of [-1,1]){
+      f.oval(steel,[x+s*.451*size,y+u*.551*size,plane+front*.02*size],[.046,.046,.032],true)
+    }
   }
   for(const [u,v,r] of [[0,-.13,.39],[-.2,.36,.145],[.2,.36,.145]]){
     const p=(dz:number):Point=>[x+size*u,y+size*v,plane+front*dz*size]
+    if(size>=1){
+      f.driver(p(.002),r*size,front,r>.2?28:16)
+      continue
+    }
     f.pipe(steel,p(0),p(.025),r*size,r*size,14)
     f.pipe(0x100f14,p(.025),p(.042),r*.91*size,r*.88*size,14)
     f.pipe(iron,p(.042),p(.065),r*.7*size,r*.3*size,12)

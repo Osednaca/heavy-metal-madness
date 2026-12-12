@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { wreckAsset } from '../assets/manifest'
-import { BLOCKS, GATE } from './map'
+import { BLOCKS, GATE, TOWERS } from './map'
 import { Forge, amber, blood, bone, cab, coal, iron, jackal, random, rust, steel, type Point } from '../assets/forge'
 
 function sunset(){
@@ -45,6 +45,23 @@ function contact(){
   ctx.fillStyle='black'
   ctx.translate(512,512)
   ctx.scale(1024/120,1024/152)
+  // Worn tracks sit in world space, so the route never repeats with the sand.
+  for(const side of [-1,1])for(const wheel of [-1,1]){
+    const u=wheel*.89
+    ctx.beginPath()
+    ctx.moveTo(side*3+u,66)
+    ctx.bezierCurveTo(side*2+u,40,side*10+u,47,side*3+u,20)
+    ctx.bezierCurveTo(-side*3+u,0,side*4+u,-10,u,-35)
+    ctx.globalAlpha=.32
+    ctx.lineWidth=.38
+    ctx.filter='blur(2px)'
+    ctx.stroke()
+    ctx.filter='none'
+    ctx.setLineDash([.19,.13])
+    ctx.globalAlpha=.2
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
   for(const b of BLOCKS){
     if(b.kind==='ramp')continue
     const x=b.x-b.w/2,z=b.z-b.d/2
@@ -53,9 +70,30 @@ function contact(){
     ctx.fillRect(x-.8,z-.8,b.w+2.5,b.d+3.5)
     ctx.filter='blur(3px)'
     ctx.fillRect(x-.27,z-.27,b.w+.78,b.d+.74)
-    ctx.globalAlpha=.31
-    ctx.filter='blur(5px)'
-    ctx.fillRect(x+.439,z+2.21,b.w+.12,b.d+.12)
+    ctx.globalAlpha=.38
+    ctx.filter='blur(4px)'
+    const dx=b.h*.84,dz=b.h*1.35
+    ctx.beginPath()
+    ctx.moveTo(x,z)
+    ctx.lineTo(x+b.w,z)
+    ctx.lineTo(x+b.w+dx,z+dz)
+    ctx.lineTo(x+b.w+dx,z+b.d+dz)
+    ctx.lineTo(x+dx,z+b.d+dz)
+    ctx.lineTo(x,z+b.d)
+    ctx.fill()
+  }
+  for(const {x,y,z} of TOWERS){
+    if(y)continue
+    ctx.globalAlpha=.68
+    ctx.filter='blur(6px)'
+    ctx.fillRect(x-1.3,z-1.3,2.85,2.8)
+    ctx.filter='blur(2px)'
+    ctx.globalAlpha=.43
+    ctx.lineWidth=1.65
+    ctx.beginPath()
+    ctx.moveTo(x,z)
+    ctx.lineTo(x+6.7,z+10.8)
+    ctx.stroke()
   }
   const mesh=new T.Mesh(new T.PlaneGeometry(120,152),new T.MeshBasicMaterial({
     map:new T.CanvasTexture(c),transparent:true,opacity:.88,depthWrite:false
@@ -70,29 +108,36 @@ function dirt(){
   const rand=random(377)
   canvas.width=canvas.height=1024
   const c=canvas.getContext('2d')!
-  c.fillStyle='#9d6442'
+  c.fillStyle='#936044'
   c.fillRect(0,0,1024,1024)
-  for(let size=64;size>=1;size/=2){
-    const n=1024/size
-    for(let i=0;i<n*n*.38;i++){
-      c.fillStyle=rand()>.53?'#e9af7b3b':'#512b223e'
-      c.fillRect(Math.floor(rand()*1024),Math.floor(rand()*1024),size*rand()*2,size*.82)
+  // Interpolate periodic noise at multiple scales, keeping the border seamless.
+  const layer=document.createElement('canvas')
+  const brush=layer.getContext('2d')!
+  for(let n=8;n<=1024;n*=2){
+    layer.width=layer.height=n+1
+    const pixels=brush.createImageData(n+1,n+1)
+    for(let i=0;i<pixels.data.length;i+=4){
+      const shade=rand()
+      pixels.data[i]=56+shade*176
+      pixels.data[i+1]=29+shade*132
+      pixels.data[i+2]=31+shade*78
+      pixels.data[i+3]=255
     }
+    brush.putImageData(pixels,0,0)
+    brush.drawImage(layer,0,0,n,1,0,n,n,1)
+    brush.drawImage(layer,0,0,1,n+1,n,0,1,n+1)
+    c.globalAlpha=n===1024?.19:.13
+    c.drawImage(layer,.5,.5,n,n,0,0,1024,1024)
   }
+  c.globalAlpha=1
   for(let i=0;i<5700;i++){
-    const x=rand()*1024,y=rand()*1024,r=rand()**4*6
+    const x=rand()*1024,y=rand()*1024,r=rand()**4*4
     c.fillStyle='#4a292370'
-    c.fillRect(x,y,r*1.4,r)
+    c.beginPath()
+    c.ellipse(x,y,r,r*.61,rand()*1.5,0,Math.PI*2)
+    c.fill()
     c.fillStyle='#f0b684aa'
     c.fillRect(x,y,r,.4)
-  }
-  for(const x of [404,620]){
-    for(let y=0;y<1024;y+=12){
-      const j=x+Math.sin(y/512*Math.PI)*11
-      c.fillStyle='#29191831'
-      c.fillRect(j,y,23,6)
-      c.fillRect(j+22,y+3,17,5)
-    }
   }
   const texture=new T.CanvasTexture(canvas)
   texture.colorSpace=T.SRGBColorSpace
@@ -140,24 +185,38 @@ function wreck(color:number){
 
 export function truss(f:Forge,x:number,y:number,z:number,h:number,w:number){
   const tiers=Math.ceil(h/(w*1.45))
+  const speaker=h===8
   for(const s of [-1,1]){
     for(const a of [-1,1]){
-      f.box(iron,[x+s*w/2,y+h/2,z+a*w/2],[.133,h,.133])
+      const u=x+s*w/2,v=z+a*w/2
+      f.pipe(iron,[u,y,v],[u,y+h,v],.094)
+      if(speaker){
+        f.pipe(steel,[u,y,v],[u,y+.37,v],.19,.114,12)
+        for(const height of [.4,3.73,7.66])f.pipe(rust,[u,y+height,v],[u,y+height+.2,v],.132)
+      }
       for(let i=0;i<tiers;i++){
         const start=y+i*h/tiers,end=start+h/tiers
-        f.pipe(i%2?iron:rust,[x+s*w/2,start,z+a*w/2],[x-s*w/2,end,z+a*w/2],.054,.054,4)
+        if(speaker&&a>0&&i>=tiers/2)continue
+        f.pipe(i%2?iron:rust,[u,start,v],[x-s*w/2,end,v],.054,.054,6)
       }
     }
   }
-  for(let n=0;n<=tiers;n++)f.box(coal,[x,y+n*h/tiers,z],[w+.18,.105,w+.18])
+  for(let n=0;n<=tiers;n++){
+    const shelf=speaker&&n>=tiers/2?3.65+(n-tiers/2)*1.89:n*h/tiers
+    f.box(coal,[x,y+shelf,z],[w+.18,.105,w+.18])
+  }
 }
 
 function pennant(f:Forge,x:number,y:number,z:number,w:number){
-  for(let i=0;i<13;i++){
-    const u=x+w*(i/13-.5)
-    f.plate(i%3?blood:0x8a111b,[[u,y,z],[u+w/13,y,z],[u+w/13,y-2*w,z],[u,y-w*(2.11+Math.cos(i*4)*.29),z]])
+  const hem=(i:number,t:number):Point=>[
+    x+w*(i/21-.5+.074*t*t),y-w*t*(t===1?2+.21*Math.cos(i*1.3)+.13*Math.sin(i*4):2),
+    z+w*(.023*Math.cos(i*.89)+t*t*.061*Math.sin(i*.5)),
+  ]
+  for(let i=0;i<21;i++){
+    f.plate(blood,[hem(i,0),hem(i,.72),hem(i+1,.72),hem(i+1,0)])
+    f.plate(blood,[hem(i,.72),hem(i,1),hem(i+1,1),hem(i+1,.72)])
   }
-  jackal(f,[x,y-.801*w,z+.038],w*.84)
+  jackal(f,[x,y-.801*w,z+w*.064],w*.84)
 }
 
 function salvageTexture(){
@@ -167,9 +226,18 @@ function salvageTexture(){
   const rand=random(1892)
   c.fillStyle='#fff3e5'
   c.fillRect(0,0,256,256)
+  for(let i=0;i<45;i++){
+    const x=rand()*256,y=rand()*256
+    c.fillStyle='#83402364'
+    for(let j=0;j<17;j++){
+      c.beginPath()
+      c.ellipse(x+rand()*16,y+rand()*10,rand()*4,rand()*2,rand()*.8,0,Math.PI*2)
+      c.fill()
+    }
+  }
   for(let i=0;i<3900;i++){
     const x=rand()*256,y=rand()*256
-    const r=.43+rand()**6*5
+    const r=.43+rand()**7*2.5
     c.fillStyle=i%3?'#461b0c77':'#f9dad087'
     c.fillRect(x,y,r,r*rand())
     if(i%13===0)c.fillRect(x,y,r*.23,r*4)
@@ -201,6 +269,41 @@ async function salvage(){
   return {near,far:near}
 }
 
+function badlands(){
+  const rand=random(857)
+  const rock=new Forge()
+  const layers=[[-.2,2.25,0x763c31],[.19,1.43,0x9b4730],[.34,1,0x843325],
+    [.46,.92,0x913828],[.51,.83,0x643331],[.56,.81,0x93452e],
+    [.86,.65,0x864030],[.93,.69,0x63312e],[1,.59,0xaf5733],[1.02,.11,0xac5d40]]
+  const tint=new T.Color()
+  for(let i=0;i<70;i++){
+    const angle=(i+rand())*Math.PI*2/70
+    const x=Math.sin(angle)*100,z=Math.cos(angle)*107
+    const radius=6+rand()*11
+    const height=(9+rand()**2*27)*(x<0&&x>-80&&z<0?.28:1)
+    const base=rock.positions.length/3
+    const lean=.55-rand()
+    for(let j=0;j<12;j++){
+      const a=j*Math.PI/6
+      const ridge=.71+.51*rand()
+      const slope=1+.077*Math.sin(3*a)+.09*rand()
+      for(const [k,[y,w,color]] of layers.entries()){
+        const r=radius*w*(ridge+.065*rand())
+        rock.positions.push(x+r*Math.cos(a)+y*lean*radius,height*y*slope,z+r*Math.sin(a))
+        tint.setHex(color).multiplyScalar(ridge**2)
+        rock.colors.push(tint.r,tint.g,tint.b)
+        if(k){
+          const m=base+j*layers.length+k,n=base+(j+1)%12*layers.length+k
+          rock.indices.push(m-1,m,n,m-1,n,n-1)
+        }
+      }
+    }
+  }
+  const mountains=rock.mesh()
+  mountains.castShadow=mountains.receiveShadow=false
+  return mountains
+}
+
 export async function landscape(scene:T.Group){
   const car=await salvage()
   const sun=new T.DirectionalLight(0xffc289,3.4)
@@ -210,9 +313,9 @@ export async function landscape(scene:T.Group){
   Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:156})
   sun.shadow.normalBias=.023
   sun.shadow.bias=-.0005
-  const fill=new T.DirectionalLight(0xffceb2,1.25)
+  const fill=new T.DirectionalLight(0xddd5ff,1.1)
   fill.position.set(41,11,44)
-  scene.add(sun,sun.target,fill,new T.HemisphereLight(0xffede1,0x986169,1.59),sunset(),dirt(),contact())
+  scene.add(sun,sun.target,fill,new T.HemisphereLight(0xffede1,0x86525c,1.63),sunset(),dirt(),contact(),badlands())
   const rand=random(812)
   const paint=[0xe88e71,0xffc887,0xcbc6c0,0x9baabb].map(n=>new T.Color(n))
   const f=new Forge()
@@ -250,7 +353,7 @@ export async function landscape(scene:T.Group){
       }
       batches.forEach((batch,i)=>{
         batch.castShadow=batch.receiveShadow=true
-        row.addLevel(batch,i*25,.13)
+        row.addLevel(batch,i*17,.13)
       })
       scene.add(row)
       continue
@@ -265,6 +368,8 @@ export async function landscape(scene:T.Group){
     f.position(x,y,z,[0,rot,0])
     f.box(kind==='wall'?0x69392c:rust,[0,0,0],[length,h,depth])
     for(const side of [-1,1]){
+      // The far side of a boundary wall cannot be reached from the arena.
+      if(kind==='wall'&&(side*z===66||side*x===49))continue
       const face=side*depth*.5
       for(let a=-length/2;a<length/2;a+=2.27){
         const tall=h*rand()*.115
@@ -286,42 +391,42 @@ export async function landscape(scene:T.Group){
     const r=.026+rand()**3*.21
     f.oval(rand()<.63?0x765345:rust,[(rand()-.5)*96,0,(rand()-.5)*127],[r,r*.413,r*.673],true)
   }
-  const perimeter=new Forge()
-  for(let i=0;i<121;i++){
-    const a=rand()*6.284,x=Math.sin(a)*94,z=Math.cos(a)*107,h=8+rand()**2*34
-    const peak=h*(x<0&&x>-80&&z<0?.3:.79)
-    const radius=2+rand()*7
-    perimeter.pipe(0x823718,[x,-2,z],[x,peak,z],radius*2.6,radius,7)
-    perimeter.pipe(0x6b3424,[x,peak*.34,z],[x,peak*.51,z],radius*2.15,radius*1.96,7)
-    perimeter.pipe(0x783627,[x,peak*.82,z],[x,peak*.97,z],radius*1.51,radius,7)
-  }
-  const mountains=perimeter.mesh()
-  mountains.castShadow=false
-  scene.add(mountains)
   for(const s of [-1,1]){
     for(let i=0;i<3;i++){
       const x=s*(9+i*4)
       truss(f,x,0,-62,17+i%2*2,3.3)
       for(let n=0;n<3;n++)cab(f,rust,[x,3+n*4.3,-59],3.76,1)
-      f.pipe(iron,[x,14,-62],[x,24+i*1.7,-62],.91)
-      f.pipe(rust,[x,22+i*1.7,-62],[x,23+i*1.7,-62],.98)
+      f.pipe(iron,[x,14,-62],[x,24+i*1.7,-62],.91,.91,20)
+      f.pipe(rust,[x,22+i*1.7,-62],[x,23+i*1.7,-62],.98,.98,20)
     }
     pennant(f,s*13,17,-56,3.47)
     truss(f,s*7.18,0,-28,9,1.9)
-    pennant(f,s*7.18,8.3,-26.85,1.91)
+    pennant(f,s*7.18,8.3,-26.55,1.91)
     for(let i=0;i<4;i++)cab(f,iron,[s*18.94,1.33,-33-i*6],2.05,1)
   }
   f.box(coal,[0,8.1,-28],[12.75,.63,1.62])
+  for(const y of [7.83,8.35])f.pipe(iron,[-6.38,y,-27.18],[6.38,y,-27.18],.11)
+  for(let x=-6;x<=6;x+=.75)f.pipe(rust,[x,7.86,-27.18],[x+.34,8.32,-27.18],.07)
   f.box(iron,[0,18.13,-62],[39,.73,2.59])
   scene.add(f.mesh())
   const barrier=new Forge()
   barrier.box(coal,[0,0,0],[GATE.w,GATE.h,GATE.d])
   for(let i=-5;i<=5;i++){
     barrier.box(iron,[i,0,1],[.923,6,.153])
-    for(const s of [-1,1])barrier.box(amber,[i,s*2.44,1.12],[.48,.975,.04],[0,0,-.45])
+    for(const s of [-1,1]){
+      barrier.box(amber,[i,s*2.44,1.12],[.48,.975,.04],[0,0,-.45])
+      barrier.pipe(rust,[i-.46,0,1.047],[i-.46,s*3,1.047],.065)
+      for(const d of [-1,1])barrier.oval(steel,[i+d*.31,s*1.77,1.082],[.065,.065,.042],true)
+    }
   }
-  barrier.box(blood,[0,0,1.15],[3.97,3.8,.13])
-  jackal(barrier,[0,0,1.223],3.21)
+  for(const s of [-1,1]){
+    barrier.box(coal,[0,s*1.92,1.119],[11,.137,.15])
+    barrier.box(rust,[0,s*1.93,1.204],[11,.074,.04])
+    barrier.pipe(coal,[s*5.62,-3,1],[s*5.62,3,1],.24,.24,14)
+  }
+  barrier.box(coal,[0,0,1.18],[4.1,4.08,.18])
+  barrier.box(blood,[0,0,1.28],[3.93,3.82,.13])
+  jackal(barrier,[0,0,1.354],3.21)
   const gate=barrier.mesh()
   gate.position.set(GATE.x,GATE.y,GATE.z)
   scene.add(gate)
