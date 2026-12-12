@@ -1,0 +1,12 @@
+# Junkyard Encore · Metal Radio y torres
+Archivo odd/tasks/junkyard-encore.md · proyecto heavy-metal-madness · tema odd/junkyard-encore/tasks
+
+Objetivo: que la primera partida explique cómo pasar la puerta, que la banda suene como un grupo de metal y que las superficies no se vean cuadradas. El usuario autorizó tres temas por texto en la cuenta conectada de ElevenLabs Music hasta 10 000 créditos disponibles sin compras ni envío de archivos. Blender 5.2.2 en segundo plano. Sin Meshy, sin publicación. Conservar la partida rápida, el diseño original, la privacidad de las listas locales y los controles.
+ODD directo delegado por mapeo/preparación y alcance de varios archivos por unidad. Sin TDD configurado según proyecto y última tarea, pruebas ordinarias con npm test (vitest run), npm run typecheck, npm run build y Playwright Python local. RDD disabled/unmanaged global. Continuación de feature/hells-junkyard en 7f45931, ask-on-risk resuelto con feature-branch-chain elegido para la demo. Previsión 1700 líneas de autor sin generados. Un corte por unidad, revertible en orden inverso, sin PR. La referencia de 400 líneas es orientativa por unidad coherente con pruebas y documentación.
+- [ ] T Simplificar y explicar la defensa con área, carga por tiempo y bajas, progreso y puerta 3/3. Delegada por reglas, HUD y tests. Probar campaña y rápida.
+- [ ] P Esculpir y suavizar cuerpos y accesorios en Blender. Delegada por scripts, rig y modelos. Inspeccionar poses y triángulos.
+- [ ] W Suavizar elementos del escenario y coches con Blender, mejorar materiales y detalle a distancia. Delegada por geometría y GLB. Verificar modelos y rendimiento.
+- [ ] M Generar tres temas en ElevenLabs Music, servirlos localmente, integrarlos en Metal Radio, sin síntesis de canciones. Delegada integración por reproductor y pruebas, producción gestionada por el responsable de la sesión. Verificar audio, selección, volumen y privacidad.
+- [ ] V Pulir efectos de disparo, impacto, bajas y respuesta de HUD sin destellos excesivos. Delegada por VFX y pruebas. Observar en juego.
+- [ ] Q Verificar flujos, recompilar vista y entrega estática, pruebas finales, capturas, documentación y mediciones. Delegada por recorrido de navegador y validación visual, con cierre local.
+Progreso 0 líneas. Siguiente T/P/W/M.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Playlist, Spectrum } from './signal'
-import { pattern } from './score'
+import { Soundtrack, transitionDelay } from './score'
 
 describe('Metal Sync', () => {
   it.each([44100, 48000, 96000])('separates synthetic tones at %i Hz, decays and observes peak spacing', rate => {
@@ -58,11 +58,31 @@ describe('Metal Radio', () => {
   })
 })
 
-describe('score', () => {
-  it('loops in eight bars and varies its orchestration by scene', () => {
-    const sections = ['menu', 'explore', 'combat', 'boss', 'victory'] as const
-    const scores = sections.map(scene => Array.from({length:128}, (_, tick) => pattern(scene, tick)))
-    expect(new Set(scores.map(section => JSON.stringify(section))).size).toBe(5)
-    for (const scene of sections) expect(pattern(scene, 128)).toEqual(pattern(scene, 0))
+describe('Original Soundtrack', () => {
+  const base = 'http://localhost/navium/demo/'
+  it('loads three MP3s under the deployment path, without restarting a shared theme', () => {
+    const score = new Soundtrack(base)
+    expect(score.tracks.map(t => t.url)).toEqual(
+      ['acero-y-ceniza', 'motor-de-rabia', 'el-coloso'].map(id => base + 'music/' + id + '.mp3')
+    )
+    expect(score.follow('explore')).toBeUndefined()
+    expect(score.follow('combat')?.name).toBe('Motor de rabia')
+    expect(score.follow('boss')?.name).toBe('El Coloso')
+    expect(score.follow('victory')?.name).toBe('Acero y ceniza')
+  })
+  it('keeps manual choices and ignores failed scene themes', () => {
+    const score = new Soundtrack(base)
+    score.automatic = false
+    score.advance(1)
+    expect(score.follow('boss')).toBeUndefined()
+    expect(score.current?.name).toBe('Motor de rabia')
+    score.automatic = true
+    score.tracks[2].broken = true
+    expect(score.follow('boss')).toBeUndefined()
+    expect(score.index).toBe(1)
+  })
+  it('gives the fight a grace period but goes straight to the boss', () => {
+    expect(transitionDelay('combat', 'explore')).toBeGreaterThan(0)
+    expect(transitionDelay('combat', 'boss')).toBe(0)
   })
 })

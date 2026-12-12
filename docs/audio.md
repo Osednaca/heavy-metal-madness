@@ -1,32 +1,41 @@
 # Metal Radio
 
-## Banco de sonido
+## Temas originales
 
-Audio original sintetizado en el navegador sin muestras externas, cuentas ni claves.
-Las fuentes forman parte del código del proyecto. La voz nativa, si existe, permanece en el dispositivo. Se usó la ruta local prevista en Astra por el alcance de la autorización. No se inspeccionaron credenciales ni se generaron trabajos de pago. Guía consultada `threejs-audio-generator/SKILL.md` y referencia `references/audio-workflows.md`.
+Tres instrumentales producidos con ElevenLabs Music se sirven como MP3 locales. Los archivos suman 8,46 MB y duran 5 min 50 s en conjunto. La aplicación solo solicita la pista en uso tras un gesto. El navegador del jugador no necesita una cuenta, clave ni conexión al proveedor.
 
-| Grupo | Fuente en src/audio | Señal | Duración y repetición |
+| Tema | Ruta en public/music | Duración | Escena |
 | --- | --- | --- | --- |
-| Música | score.ts | Guitarras distorsionadas, bajo, voz instrumental y batería sintetizados en PCM mono a 32 kHz, doblaje estéreo | 8 compases de 4/4 en mi menor a 148 BPM, 12,97 s por vuelta |
-| Ambiente | effects.ts | Viento filtrado con oscilador lento | Ruido PCM de 2 s en bucle mientras se juega |
-| Interfaz | effects.ts | click, confirm, back | 90–220 ms por gesto |
-| Movimiento | effects.ts | step, jump, dodge y arrastre ocasional de cadenas | 140–500 ms por acción |
-| Combate | effects.ts | knife, shotgun, smg, reload, hit, hurt, kill, wave, slam | 160–1150 ms por evento |
-| Escenario | effects.ts | pickup, tower, intro, phase, victory, defeat, rugido y público | Hasta 4,38 s por evento |
-| Voz | effects.ts | «¡Que tiemble el desierto!» con voz local española del sistema o tren de pulsos y filtros de formantes | Una vez por intro, unos 2 s |
+| Acero y ceniza | acero-y-ceniza.mp3 | 2 min | Portada, exploración y victoria |
+| Motor de rabia | motor-de-rabia.mp3 | 2 min | Combate |
+| El Coloso | el-coloso.mp3 | 1 min 50 s | Jefe |
 
-`pattern` define las cinco variaciones del motivo y `synth` genera el banco bajo demanda. El secuenciador conserva el pulso al cambiar de sección. Para sustituir una muestra, devolver su AudioBuffer desde el banco de `Score`. Para usar una locución propia, reemplazar `announce` conectando la fuente al bus `voice`. Las voces del sistema usan sus propios dispositivos de salida y reciben los valores de volumen general y voz al hablar.
+### Sesión de producción
 
-## Integración
+El 12 de diciembre de 2026 se pidieron tres instrumentales de dos minutos por texto al modelo `eleven_music_v2`. Se descargaron los MP3 estéreo a 48 kHz y 192 kb/s del conector de ElevenLabs Music. Los tiempos de la tabla son los obtenidos. La sesión consumió 900 créditos por tema, 2700 en total. No se enviaron grabaciones ni imágenes.
 
-`audio.unlock()` activa un solo AudioContext con el primer gesto. El volumen general y las tres mezclas se guardan en localStorage. La radio se abre con M, cambia de pista con J y K y se cierra con M o Escape. Al abrirla, la música continúa. Cambiar de pestaña suspende el contexto y pausa el elemento local. Volver conserva la posición. Si el navegador impide reproducir, el botón de reproducción permite reintentar.
+- **Acero y ceniza** · `UziPNK4PrIuyCfGQqwfl`. La referencia fue un himno de metal con dos guitarras que se responden en terceras.
+- **Motor de rabia** · `IrizDJ5c5H28LS7Mcbum`. Se pidió un galope de thrash, cortes de la banda y bajo con púa al frente.
+- **El Coloso** · `PWe5J0sj8JiTl0N2ASdo`. La dirección fue un riff grave y lento, toms profundos y ráfagas a doble tiempo.
 
-Una lista de archivos sustituye el secuenciador, incluso en el jefe. Los nombres se insertan con textContent. El único elemento HTMLAudioElement lee URL de tipo blob locales y las libera al eliminar o salir. La selección vive en memoria. Una pista inválida se marca, se salta y se detiene la lista si no quedan candidatas. La repetición afecta al final natural. Los botones de pista siguen disponibles.
+## Reproducción
 
-El analizador toma la música antes del control de volumen. Efectos y voz quedan fuera. FFT de 2048 puntos con bandas de 35–200, 200–2400 y 2400–12500 Hz. Usa media exponencial, envolventes de 40 y 190 ms e intervalo mínimo de 200 ms entre picos. Estima energía y no identifica golpes de batería de forma exacta. La reacción visual se puede reducir o desactivar sin afectar a la simulación.
+Pulsa M para abrir la radio. **Seguir la partida** selecciona el tema al cambiar de escena. Espera doce segundos al salir del combate por si vuelves a luchar. Entra en el tema del jefe sin esa espera. Los temas se encadenan al terminar. Elegir un título, usar J/K, repetir o activar el modo aleatorio desactiva el seguimiento hasta que vuelvas a marcarlo.
 
-## Pruebas locales
+El catálogo de archivos vive en `src/audio/score.ts`. Para cambiar una grabación, conserva su nombre o actualiza el catálogo y vuelve a compilar. Si una canción no se puede leer, se marca y se pasa a la siguiente. Si fallan todas, aparece un aviso y se detiene la música.
 
-- `npm test -- src/audio/audio.test.ts` pasó 7 pruebas de bandas sintéticas a tres frecuencias de muestreo, lista, descarte, modos de avance y bucles.
-- Con `npm run dev` activo, ejecutar `python src/audio/verify.py --port 5173` ajustando el puerto si cambia. Requiere Playwright de Python con Chromium e imageio-ffmpeg. La prueba genera tonos en memoria. En Chromium 141.0.7390.37 se reprodujeron WAV, MP3, OGG y FLAC. Pasaron el aislamiento del analizador, los ficheros dañados, la continuidad al jefe, la pausa, la vuelta a la banda original y la comprobación de red tras la selección sin peticiones externas. El diálogo se verificó a 320, 390 y 1440 px de ancho.
-- Pendientes la escucha humana de la mezcla y los empalmes, la inteligibilidad del respaldo robótico y la compatibilidad en otros navegadores. La disponibilidad de voces locales y de códecs varía según el sistema.
+## Integración y privacidad
+
+`audio.unlock()` crea un solo AudioContext. Un elemento HTMLAudioElement comparte las pistas de la aplicación y los archivos privados. El cambio de canción atenúa la salida durante 160 ms antes de cambiar la fuente. Las posiciones se guardan en memoria. Al cambiar de pestaña, se suspende el contexto y se pausa el elemento. Si el navegador impide reproducir, se puede reintentar desde la radio.
+
+La lista privada tiene prioridad incluso al llegar al jefe. Los nombres se insertan con textContent y las URL blob se revocan al quitar archivos o cerrar la página. Solo se guardan en localStorage los niveles de volumen general, música, efectos y voz.
+
+El analizador recibe la música antes del volumen y por separado de los efectos y la voz. Usa FFT de 2048 puntos, bandas de 35–200, 200–2400 y 2400–12500 Hz y envolventes de 40 y 190 ms. El intervalo mínimo entre picos es de 200 ms. La intensidad visual es ajustable y no cambia la simulación.
+
+Los efectos de interfaz, combate, ambiente y movimiento se sintetizan en `src/audio/effects.ts`. El anuncio del jefe usa una voz española local del sistema cuando está disponible o un respaldo por formantes. Ambos respetan los volúmenes de voz y general.
+
+## Verificación
+
+- `npm test -- src/audio` cubre las rutas de los tres temas, sus cambios, la selección manual, la lista y las bandas de frecuencia.
+- `python src/audio/verify.py --port 5173` con Vite de desarrollo, Playwright para Python, Chromium e imageio-ffmpeg. En Chromium 141 se reprodujeron los tres MP3 de la aplicación y los tonos de prueba WAV, MP3, OGG y FLAC. Se comprobó el volumen de música, la pausa, el aislamiento de efectos, el retorno desde una lista privada, el manejo de pistas dañadas, el fallo de todos los temas originales y la ausencia de envíos de nombres o contenido privado. Se revisó el ancho del diálogo a 320, 390 y 1440 px.
+- Se verificó el primer clic de sonido en la portada y el avance del reproductor a 390 px. Queda pendiente la escucha humana y la comprobación en dispositivos físicos.

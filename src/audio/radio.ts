@@ -24,9 +24,15 @@ function label(button: HTMLButtonElement, name: keyof typeof icons, text: string
   button.innerHTML = icon(name)
 }
 
+function clock(seconds: number) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
+}
+
 export class RadioDialog {
   readonly element = document.createElement('dialog')
   private bars: HTMLElement[]
+  private timing: HTMLElement
+  private progress: HTMLProgressElement
   private frame = 0
   private get = <T extends HTMLElement>(selector: string) => this.element.querySelector<T>(selector)!
   private button = (name: string) => this.get<HTMLButtonElement>('[data-radio="' + name + '"]')
@@ -44,6 +50,10 @@ export class RadioDialog {
         <small></small>
         <strong aria-live="polite"></strong>
         <div class="mr-eq" aria-hidden="true">${'<i></i>'.repeat(40)}</div>
+        <div class="mr-time">
+          <progress max="1" value="0" aria-label="Progreso de la canción"></progress>
+          <span></span>
+        </div>
         <div class="mr-controls">
           <button data-radio="shuffle" title="Aleatorio" aria-label="Aleatorio">${icon('shuffle')}</button>
           <button data-radio="prev" title="Anterior" aria-label="Anterior">${icon('prev')}</button>
@@ -56,6 +66,10 @@ export class RadioDialog {
       <div class="mr-mode">
         <button data-radio="original">Original Soundtrack</button>
         <button data-radio="local">My Metal Playlist</button>
+      </div>
+      <div class="mr-songs">
+        <ol aria-label="Canciones originales"></ol>
+        <button data-radio="auto" title="El juego elige la música para cada zona">Seguir la partida</button>
       </div>
       <input hidden type="file" accept=".mp3,.wav,.ogg,.flac,audio/*" multiple>
       <button data-radio="upload">${icon('upload')} Añadir canciones o arrastrar aquí</button>
@@ -106,12 +120,24 @@ export class RadioDialog {
     this.button('upload').onclick = () => files.click()
     this.button('local').onclick = () => radio.list.current ? radio.select(radio.list.index) : files.click()
     this.button('original').onclick = () => radio.original()
+    this.button('auto').onclick = () => radio.followGame()
+    radio.score.tracks.forEach((entry, index) => {
+      const li = document.createElement('li')
+      const choose = document.createElement('button')
+      choose.textContent = entry.name
+      choose.onclick = () => radio.chooseSong(index)
+      li.append(choose)
+      this.get('ol').append(li)
+    })
     for (const mode of ['shuffle', 'repeat'] as const) {
       this.button(mode).onclick = () => {
-        radio.list[mode] = !radio.list[mode]
+        radio.queue[mode] = !radio.queue[mode]
+        if (!radio.local && radio.queue[mode]) radio.score.automatic = false
         this.render()
       }
     }
+    this.timing = this.get('.mr-time span')
+    this.progress = this.get('progress')
     this.bars = [...this.element.querySelectorAll('i')]
   }
 
@@ -127,6 +153,10 @@ export class RadioDialog {
 
   private draw = () => {
     const { bass, mid, high } = this.radio.getBands()
+    const { elapsed, duration } = this.radio
+    const times = clock(elapsed) + ' / ' + (duration ? clock(duration) : '–:––')
+    if (this.timing.textContent !== times) this.timing.textContent = times
+    this.progress.value = duration ? elapsed / duration : 0
     this.bars.forEach((bar, i) => {
       const band = i < 12 ? bass : i < 25 ? mid : high
       const level = band * (.79 + .21 * Math.sin(47 * i + 4 * band))
@@ -136,7 +166,7 @@ export class RadioDialog {
   }
 
   render() {
-    const { playing, list, message, track, muted, local } = this.radio
+    const { playing, list, score, queue, message, track, muted, local } = this.radio
     this.get('strong').textContent = track
     this.get('small').textContent = local ? 'My Metal Playlist' : 'Original Soundtrack'
     this.get('[role=status]').textContent = message
@@ -144,9 +174,16 @@ export class RadioDialog {
     label(this.button('mute'), muted ? 'mute' : 'sound', muted ? 'Activar sonido' : 'Silenciar')
     this.button('original').setAttribute('aria-pressed', String(!local))
     this.button('local').setAttribute('aria-pressed', String(local))
+    this.button('auto').setAttribute('aria-pressed', String(score.automatic))
+    this.get('.mr-songs').hidden = local
+    this.get('ul').hidden = !local
+    score.tracks.forEach((entry, index) => {
+      const row = this.get('ol').children[index]
+      row.classList.toggle('mr-error', !!entry.broken)
+      row.querySelector('button')!.setAttribute('aria-pressed', String(score.index === index))
+    })
     for (const mode of ['shuffle', 'repeat'] as const) {
-      this.button(mode).setAttribute('aria-pressed', String(list[mode]))
-      this.button(mode).disabled = !local
+      this.button(mode).setAttribute('aria-pressed', String(queue[mode]))
     }
     const ul = this.get('ul')
     if (ul.childElementCount !== list.tracks.length) {

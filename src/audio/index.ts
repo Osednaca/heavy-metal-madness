@@ -1,7 +1,7 @@
 import { Effects } from './effects'
 import { RadioDialog } from './radio'
-import { Score, scenes, titles, type Scene } from './score'
-import { Playlist, Spectrum } from './signal'
+import { Soundtrack, transitionDelay, type Scene } from './score'
+import { Playlist, Spectrum, type Track } from './signal'
 
 const defaults = { master: .8, music: .65, effects: .85, voice: 1 }
 export type Channel = keyof typeof defaults
@@ -33,23 +33,27 @@ function mixer(media: HTMLAudioElement) {
   analyser.fftSize = 2048
   analyser.smoothingTimeConstant = .35
   analyser.connect(music)
-  ctx.createMediaElementSource(media).connect(analyser)
+  const fade = ctx.createGain()
+  ctx.createMediaElementSource(media).connect(fade).connect(analyser)
   return {
     ctx, master, music, effects, voice, analyser,
-    score: new Score(ctx, analyser), fx: new Effects(ctx, effects, voice),
+    fade, fx: new Effects(ctx, effects, voice),
   }
 }
 
 export class Radio {
   readonly list = new Playlist()
+  readonly score = new Soundtrack(new URL(import.meta.env.BASE_URL, document.baseURI).href)
   readonly levels = preferences()
   private media = new Audio()
+  private loaded?: Track
+  private positions = new WeakMap<Track, number>()
+  private transition = 0
   private meter = new Spectrum()
   private bins = new Float32Array(1024)
   private bands = { bass: 0, mid: 0, high: 0 }
   private mix?: ReturnType<typeof mixer>
   private scene: Scene = 'menu'
-  private song: Scene = 'menu'
   private dialog?: RadioDialog
   private request = 0
   private intensity = 1
@@ -64,12 +68,12 @@ export class Radio {
 
   constructor() {
     this.media.onended = () => {
-      if (this.local && this.media.ended) this.move(1, true)
+      if (!this.paused && this.media.ended && this.loaded === this.queue.current) this.move(1, true)
     }
     this.media.onerror = () => {
       // Decoding can also fail well after play() resolves.
-      if (this.local && !this.paused && this.media.error &&
-          this.media.currentSrc === this.list.current?.url) this.skipBroken()
+      if (!this.paused && this.media.error &&
+          this.media.currentSrc === this.queue.current?.url) this.skipBroken()
     }
     window.addEventListener('pagehide', e => {
       if (!e.persisted) {
@@ -88,12 +92,15 @@ export class Radio {
         void context.suspend()
       } else {
         void this.unlock()
-        if (this.local && !this.paused) void this.playFile()
+        if (!this.paused) void this.playFile()
       }
     })
   }
 
-  get track() { return this.local ? this.list.current?.name ?? 'My Metal Playlist' : titles[this.song] }
+  get queue() { return this.local ? this.list : this.score }
+  get track() { return this.queue.current?.name ?? 'My Metal Playlist' }
+  get elapsed() { return this.loaded === this.queue.current ? this.media.currentTime : 0 }
+  get duration() { return this.loaded === this.queue.current ? this.media.duration || 0 : 0 }
   get playing() { return Boolean(this.mix) && !this.paused && !this.locked }
   get isOpen() { return !!this.dialog?.element.open }
 
@@ -103,7 +110,7 @@ export class Radio {
         this.mix = mixer(this.media)
         this.apply()
         this.mix.fx.ambient(this.scene !== 'menu')
-        if (!this.paused && !this.local) this.playScore()
+        if (!this.paused) void this.playFile()
       }
       if (this.mix.ctx.state !== 'running') await this.mix.ctx.resume()
       this.locked = false
@@ -138,12 +145,17 @@ export class Radio {
 
   setScene(scene: Scene) {
     if (this.scene === scene) return
-    this.scene = this.song = scene
-    if (this.mix) {
-      this.mix.fx.ambient(scene !== 'menu')
-      this.mix.score.scene = scene
+    const delay = transitionDelay(this.scene, scene)
+    this.scene = scene
+    this.mix?.fx.ambient(scene !== 'menu')
+    clearTimeout(this.transition)
+    const change = () => {
+      if (this.local || this.paused || !this.score.follow(scene)) return
+      if (this.mix) void this.playFile()
+      this.refresh()
     }
-    this.refresh()
+    if (delay) this.transition = window.setTimeout(change, delay)
+    else change()
   }
 
   sfx(name: string) {
@@ -173,37 +185,48 @@ export class Radio {
     return this.bands
   }
 
-  private playScore() {
-    if (this.mix) {
-      this.mix.score.scene = this.song
-      this.mix.score.play()
-    }
-  }
-
   private clearSource() {
     this.request++
     this.media.pause()
+    this.loaded = undefined
     this.media.removeAttribute('src')
     this.media.load()
   }
 
   private skipBroken() {
-    if (!this.list.current) return
-    this.list.current.broken = true
-    this.message = 'Se omitió una pista dañada o incompatible.'
+    if (!this.queue.current) return
+    this.queue.current.broken = true
+    this.message = this.local ? 'Se omitió una pista dañada o incompatible.' :
+      'Falta una pista de la banda sonora o no se pudo reproducir.'
     this.move(1)
   }
 
   private async playFile() {
-    const entry = this.list.current
-    if (!entry) return
+    const entry = this.queue.current
+    if (!entry || !this.mix || document.hidden) return
     const id = ++this.request
-    if (this.media.src !== entry.url || this.media.error) this.media.src = entry.url
-    else if (this.media.ended) this.media.currentTime = 0
     this.paused = false
     this.refresh()
+    const { fade, ctx } = this.mix
+    const gain = fade.gain
+    gain.cancelScheduledValues(ctx.currentTime)
+    if (this.loaded !== entry && !this.media.paused && !this.media.error) {
+      gain.setTargetAtTime(0, ctx.currentTime, .034)
+      await new Promise(resolve => setTimeout(resolve, 160))
+      if (id !== this.request) return
+    }
+    if (this.loaded !== entry || this.media.error) {
+      // One source at all times. Returning to a scene continues its riff.
+      if (this.loaded) this.positions.set(this.loaded, this.media.ended ? 0 : this.media.currentTime)
+      this.media.pause()
+      this.media.src = entry.url
+      this.loaded = entry
+      this.media.currentTime = this.positions.get(entry) ?? 0
+      gain.setValueAtTime(0, ctx.currentTime)
+    } else if (this.media.ended) this.media.currentTime = 0
     try {
       await this.media.play()
+      if (id === this.request) gain.setTargetAtTime(1, ctx.currentTime, .075)
     } catch (error) {
       if (id !== this.request) return
       if (error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name)) {
@@ -215,23 +238,26 @@ export class Radio {
   }
 
   private move(delta: 1 | -1, ended = false) {
-    if (!this.local) {
-      this.song = scenes[(scenes.indexOf(this.song) + delta + scenes.length) % scenes.length]
-      this.paused = false
-      this.playScore()
-    } else if (this.list.advance(delta, ended)) {
-      if (this.media.src === this.list.current?.url) this.media.currentTime = 0
+    if (this.queue.advance(delta, ended)) {
+      if (this.loaded === this.queue.current) this.media.currentTime = 0
       void this.playFile()
     } else {
       this.clearSource()
-      this.message = 'Ninguna pista es compatible. Añade otro archivo o vuelve a Original Soundtrack.'
+      this.message = this.local ? 'Ninguna pista es compatible. Añade otro archivo o vuelve a Original Soundtrack.' :
+        'No se pudo cargar la banda sonora. Prueba de nuevo o añade archivos desde tu dispositivo.'
       this.paused = true
     }
     this.refresh()
   }
 
-  next() { this.move(1) }
-  previous() { this.move(-1) }
+  private step(direction: 1 | -1) {
+    if (!this.local) this.score.automatic = false
+    this.message = ''
+    this.move(direction)
+  }
+
+  next() { this.step(1) }
+  previous() { this.step(-1) }
 
   toggle() {
     const resume = !this.playing
@@ -240,27 +266,40 @@ export class Radio {
     if (this.paused) {
       this.request++
       this.media.pause()
-      this.mix?.score.pause()
-    } else if (this.local) {
-      this.select(this.list.index)
-    } else this.playScore()
+    } else if (this.queue.current) {
+      this.queue.current.broken = false
+      this.message = ''
+      void this.playFile()
+    }
     this.refresh()
   }
 
   original() {
-    this.request++
-    this.media.pause()
-    this.paused = this.local = false
+    this.local = false
     this.message = ''
-    this.song = this.scene
-    this.playScore()
+    this.score.follow(this.scene)
+    void this.playFile()
+  }
+
+  chooseSong(index: number) {
+    this.score.automatic = false
+    this.score.index = index
+    this.score.tracks[index].broken = false
+    this.original()
+  }
+
+  followGame() {
+    this.score.automatic = !this.score.automatic
+    if (this.score.automatic) {
+      this.score.shuffle = this.score.repeat = false
+      this.original()
+    }
     this.refresh()
   }
 
   select(index: number) {
     const track = this.list.tracks[index]
     if (!track) return
-    this.mix?.score.pause()
     this.local = true
     this.message = ''
     this.list.index = index
@@ -279,7 +318,7 @@ export class Radio {
   remove(index: number) {
     const track = this.list.tracks[index]
     const active = index === this.list.index
-    if (active) this.clearSource()
+    if (this.loaded === track) this.clearSource()
     URL.revokeObjectURL(track.url)
     this.list.remove(index)
     if (this.local && active) {
