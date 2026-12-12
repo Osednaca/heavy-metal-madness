@@ -1,6 +1,10 @@
+import { inject } from '@vercel/analytics'
 import { audio } from './audio'
 import { icon, decorate } from './landing/icons'
 import type { Engine, EngineSettings, Hooks } from './game/engine'
+
+// Initialize Vercel Analytics
+inject()
 
 const get=(id:string)=>document.getElementById(id)!
 const home=get('home'), screen=get('screen'), panel=get('panel'), hud=get('hud')
