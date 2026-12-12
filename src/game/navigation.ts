@@ -50,6 +50,18 @@ export function nextWaypoint(from: Point, to: Point): Point {
   const first = nearest(from), goal = nearest(to)
   if (distance(from, first) > 1.55) return first
   if (goal === first) return to
+  return search(first, goal)
+}
+
+// The player needs several steps to see around corners. Enemies only need the first.
+export function guidanceRoute(from: Point, to: Point): Point[] {
+  const path: Point[] = []
+  search(nearest(from), nearest(to), path)
+  return path
+}
+
+function search(first: Node, goal: Node, path?: Point[]): Point {
+  if (first === goal) return first
   const frontier = new Set([first])
   const costs = new Map([[first, 0]])
   const priority = new Map([[first, distance(first, goal)]])
@@ -61,7 +73,14 @@ export function nextWaypoint(from: Point, to: Point): Point {
       if (f < best) { current = node; best = f }
     }
     if (current === goal) {
-      while (parent.get(current) !== first) current = parent.get(current)!
+      while (parent.get(current) !== first) {
+        path?.push(current)
+        current = parent.get(current)!
+      }
+      if (path) {
+        path.push(current)
+        path.reverse()
+      }
       return current
     }
     frontier.delete(current)

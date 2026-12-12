@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { GATE, SPAWN, TOWERS } from './map'
-import { nextWaypoint } from './navigation'
+import { distance, guidanceRoute, nextWaypoint, passable } from './navigation'
 import { Simulation, WEAPONS, type Input } from './simulation'
 
 let sim: Simulation
@@ -11,7 +11,7 @@ function ticks(n: number, input: Partial<Input> = {}) {
   for (let i = 0; i < n; i++) sim.step(input)
 }
 
-function run(x: number, z: number) {
+function run(x: number, z: number, interact = !sim.campaign) {
   const p = sim.player
   for (let frame = 0; frame < 900; frame++) {
     if (Math.hypot(p.x - x, p.z - z) < .2) return
@@ -19,7 +19,7 @@ function run(x: number, z: number) {
     const fire = sim.enemies.some(e => e.hp && Math.hypot(p.x - e.x, p.z - e.z) < 18 &&
       Math.cos(yaw - Math.atan2(e.x - p.x, p.z - e.z)) > .94)
     const jump = sim.waves.some(w => Math.abs(Math.hypot(w.x - p.x, w.z - p.z) - w.radius - 2.3) < .18)
-    sim.step({ yaw, forward: 1, run: true, interact: true, fire, jump })
+    sim.step({ yaw, forward: 1, run: true, interact, fire, jump })
   }
   throw new Error(`Missed (${x}, ${z}): ${JSON.stringify([p.x, p.y, p.z, sim.stage])}`)
 }
@@ -53,7 +53,7 @@ it.each(['012', '021', '102', '120', '201', '210'])('opens the gate through the 
   expect(sim.checkpoint).toBe(true)
   sim.skipIntro()
   expect(sim.stage).toBe('boss')
-  ticks(2400)
+  ticks(3600)
   expect(sim.stage).toBe('defeat')
   for (let n = 0; n < 3; n++) {
     sim.restart()
@@ -111,6 +111,20 @@ it('routes around a platform ledge, with no vertical jump in the graph', () => {
   expect(at).toMatchObject(goal)
 })
 
+it('guides players around the car walls and up the foundry ramp to each objective', () => {
+  for (const target of [...TOWERS, GATE]) {
+    const route = guidanceRoute(SPAWN, target)
+    let current = SPAWN
+    for (const point of route) {
+      expect(passable(point.x, point.z)).toBe(true)
+      expect(passable((point.x + current.x)/2, (point.z + current.z)/2)).toBe(true)
+      expect(Math.abs(point.y - current.y)).toBeLessThanOrEqual(.5)
+      current = point
+    }
+    expect(distance(current,target)).toBeLessThan(4)
+  }
+})
+
 it('survives switching and reloading, and offers melee after running out', () => {
   sim.step({ fire: true })
   expect(sim.kills).toBe(1)
@@ -131,7 +145,7 @@ it('survives switching and reloading, and offers melee after running out', () =>
 
 it('the opening runner telegraphs, hits, recovers, then defeats a stationary player', () => {
   const states = new Set<string>()
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 3600; i++) {
     states.add(sim.enemies[0].state)
     sim.step({})
   }
@@ -170,6 +184,43 @@ it('plays from the spawn to victory by input alone', { timeout: 30_000 }, () => 
   defeatBoss()
 })
 
+it('offers E from 8 m and charges the first tower in 30 seconds even without kills', () => {
+  sim.campaign = true
+  sim.enemies.length = 0
+  run(0, 37)
+  run(35, 37)
+  run(35, 17)
+  expect(sim.defense).toBeUndefined()
+  expect(sim.prompt).toContain('E')
+  sim.step({ interact: true })
+  expect(sim.defense?.index).toBe(1)
+  expect(sim.defense?.duration).toBe(30)
+  for (let i = 1; i < 30 * 60; i++) {
+    expect(sim.towers[1]).toBe(false)
+    sim.enemies.length = 0
+    sim.step({})
+  }
+  expect(sim.kills).toBe(0)
+  expect(sim.towers[1]).toBe(true)
+  expect(sim.prompt).toContain('1/3')
+  expect(sim.prompt).toContain('torre')
+})
+
+it('starts automatically and rewards each kill in the circle with three seconds of charge', () => {
+  sim.campaign = true
+  const runner = sim.enemies[0]
+  sim.enemies.length = 0
+  run(0, 37)
+  run(35, 37)
+  run(35, 14)
+  const before = sim.defense!.remaining
+  Object.assign(runner, { x: 35, z: 19, y: 2.75 })
+  sim.enemies.push(runner)
+  sim.step({ yaw: Math.PI, fire: true })
+  expect(sim.kills).toBe(1)
+  expect(sim.defense!.remaining).toBeCloseTo(before - 3 - 1 / 60)
+})
+
 it('pauses a defense outside the area and loses no time on re-entry', () => {
   sim.campaign = true
   sim.enemies.length = 0
@@ -180,6 +231,7 @@ it('pauses a defense outside the area and loses no time on re-entry', () => {
   expect(sim.towers[1]).toBe(false)
   run(35, 30)
   expect(sim.defense?.paused).toBe(true)
+  expect(sim.prompt).toContain('pausa')
   const left = sim.defense?.remaining
   ticks(90)
   expect(sim.defense?.remaining).toBe(left)
@@ -191,10 +243,12 @@ it('pauses a defense outside the area and loses no time on re-entry', () => {
 })
 
 function holdTower(index: number) {
-  const waves = new Set<number>()
   const p = sim.player
-  for (let frame = 0; frame < 11_000 && sim.defense && sim.stage === 'yard'; frame++) {
-    waves.add(sim.defense.wave)
+  const count = sim.towers.filter(Boolean).length
+  const seconds = [30, 40, 50][count]
+  expect(sim.defense?.duration).toBe(seconds)
+  const start = sim.time
+  for (let frame = 0; frame < seconds * 60 && sim.defense && sim.stage === 'yard'; frame++) {
     const dist = (e: typeof sim.enemies[number]) => Math.hypot(e.x - p.x, p.z - e.z)
     const foes = sim.enemies.filter(e => e.hp && e.awake).sort((a, b) => dist(a) - dist(b))
     const target = foes[(frame % 240 > 154 && foes.length > 1) ? 1 : 0]
@@ -205,8 +259,10 @@ function holdTower(index: number) {
       aim: true, weapon: 1, fire: true, jump })
   }
   expect(sim.stage, `tower ${index} at ${sim.time}s, ${sim.kills} kills`).toBe('yard')
-  expect(waves).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8]))
+  expect(sim.time - start).toBeLessThan(seconds)
   expect(sim.towers[index]).toBe(true)
+  expect(sim.prompt).toContain((count + 1) + '/3')
+  if (count === 2) expect(sim.prompt).toContain('Puerta abierta')
 }
 
 it('wins the campaign with movement and combat input only, reversing the tower order', { timeout: 90_000 }, () => {
@@ -220,7 +276,7 @@ it('wins the campaign with movement and combat input only, reversing the tower o
     for (const point of path.slice(0, -1).reverse()) run(...point)
     run(0, 6)
   }
-  expect(sim.time).toBeGreaterThan(504)
+  expect(sim.time).toBeLessThan(180)
   defeatBoss()
 })
 

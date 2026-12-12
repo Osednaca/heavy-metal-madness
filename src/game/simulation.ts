@@ -67,7 +67,8 @@ export interface Pickup extends Point {
 
 interface Defense {
   index: number
-  wave: number
+  duration: number
+  bonus: number
   remaining: number
   paused: boolean
   frames: number
@@ -75,9 +76,11 @@ interface Defense {
   group: number
   firstEnemy: number
 }
-const WAVE_FRAMES = 21 * 60
-const DEFENSE_FRAMES = WAVE_FRAMES * 8
-const NUMERALS = ['I', 'II', 'III']
+export const DEFENSE_RADIUS = 16
+export const AUTO_START_RADIUS = 6
+export const CHARGE_PER_KILL = 3
+export const NUMERALS = ['I', 'II', 'III']
+const DURATIONS = [30, 40, 50]
 // Approach from the two rows of cars, both foundry ramps or the edges of the pit.
 const entrances: [number, number][][] = [
   [[-43, 19], [-30, 34], [-44, 31], [-30, 15]],
@@ -100,10 +103,10 @@ export const WEAPONS = [
   { name: 'Metralleta', event: 'smg', clip: 36, reserve: 216, delay: .1, reload: 1.25, damage: 15, range: 46, spread: .069 },
 ] as const
 const FOES = {
-  runner: { hp: 70, speed: 3.65, damage: 9, range: 4, windup: .56, rest: 1.6 },
-  amp: { hp: 105, speed: 2.45, damage: 10, range: 16, windup: 1.1, rest: 2.6 },
-  tank: { hp: 215, speed: 1.95, damage: 16, range: 4.5, windup: 1.3, rest: 2.4 },
-  boss: { hp: 3400, speed: 3, damage: 20, range: 7, windup: 1.12, rest: 2.3 },
+  runner: { hp: 70, speed: 3.65, damage: 7, range: 4, windup: .68, rest: 1.6 },
+  amp: { hp: 105, speed: 2.45, damage: 8, range: 16, windup: 1.2, rest: 2.6 },
+  tank: { hp: 215, speed: 1.95, damage: 13, range: 4.5, windup: 1.4, rest: 2.4 },
+  boss: { hp: 2650, speed: 3, damage: 15, range: 7, windup: 1.32, rest: 2.3 },
 }
 
 function playerAt(point: Point): Player {
@@ -169,6 +172,25 @@ export class Simulation {
 
   camera(): Point {
     return this.physics.camera(this.player)
+  }
+
+  get nextTower() {
+    if (this.defense) return this.defense.index
+    let closest = -1, best = Infinity
+    for (let i = 0; i < TOWERS.length; i++) {
+      if (this.towers[i]) continue
+      const meters = distance(this.player, TOWERS[i])
+      if (meters < best) {
+        closest = i
+        best = meters
+      }
+    }
+    return closest
+  }
+
+  private get direction() {
+    const i = this.nextTower
+    return i < 0 ? 'Cruza la puerta de la calavera' : 'Ve a la torre ' + NUMERALS[i]
   }
 
   restart(fromCheckpoint = true) {
@@ -311,27 +333,29 @@ export class Simulation {
       this.defend(this.defense)
       return
     }
-    if (this.savedNotice > 0) {
-      this.savedNotice -= DT
-      this.prompt = 'Torre activa · Punto de control guardado'
-    }
-    if (p.z < -23 && Math.abs(p.x) < 7 && !this.towers.every(Boolean)) {
-      this.prompt = 'Puerta cerrada · Activa las tres torres'
+    if (this.savedNotice > 0) this.showProgress()
+    else if (p.z < -23 && Math.abs(p.x) < 7 && !this.towers.every(Boolean)) {
+      this.prompt = 'Activa las tres torres para abrir la puerta · ' + this.direction
     }
     for (const [index, tower] of TOWERS.entries()) {
-      if (this.towers[index] || distance(tower, p) > 4 || Math.abs(tower.y - p.y) > 1.6) continue
-      this.prompt = this.campaign ? 'E · Defender torre ' + NUMERALS[index] + ' · 8 oleadas'
-        : 'E · Activar torre ' + NUMERALS[index]
-      if (!input.interact) continue
+      const meters = distance(tower, p)
+      if (this.towers[index] || meters > (this.campaign ? 8 : 4) || Math.abs(tower.y - p.y) > 1.6) continue
+      if (!input.interact && (!this.campaign || meters > AUTO_START_RADIUS)) {
+        this.prompt = this.campaign ? 'Entra en el círculo o pulsa E para empezar' : 'E · Activar torre ' + NUMERALS[index]
+        continue
+      }
       this.prompt = ''
       if (this.campaign) {
-        this.defense = { index, wave: 0, remaining: DEFENSE_FRAMES * DT, paused: false,
+        const duration = DURATIONS[this.towers.filter(Boolean).length]
+        this.defense = { index, duration, remaining: duration, paused: false, bonus: 0,
           frames: 0, nextSpawn: 0, group: 0, firstEnemy: this.serial }
         this.emit('tower', tower)
         this.defend(this.defense)
         return
       }
       this.towers[index] = true
+      this.savedNotice = 4
+      this.showProgress()
       this.emit('tower', tower)
       this.spawn('runner', tower.x + 4, tower.z + 7, true)
       this.spawn(index === 0 ? 'amp' : 'tank', tower.x - 4, tower.z - 7, true)
@@ -345,43 +369,54 @@ export class Simulation {
     }
   }
 
+  private showProgress() {
+    this.savedNotice -= DT
+    const total = this.towers.filter(Boolean).length
+    this.prompt = total === 3 ? '3/3 · Puerta abierta · Cruza bajo la calavera'
+      : 'Torre activa · ' + total + '/3 · ' + this.direction
+  }
+
   private defend(d: Defense) {
     const p = this.player
     const tower = TOWERS[d.index]
-    d.paused = distance(p, tower) > 16
+    d.paused = distance(p, tower) > DEFENSE_RADIUS
     if (d.paused) {
       this.prompt = 'Defensa en pausa · Regresa a la torre ' + NUMERALS[d.index]
       return
     }
-    if (d.frames % WAVE_FRAMES === 0) {
-      d.wave++
-      d.nextSpawn = d.frames
+    if (d.frames % (15 * 60) === 0) {
       p.hp = Math.min(p.maxHp, p.hp + 24)
       p.reserve[1] = Math.max(p.reserve[1], 16)
       p.reserve[2] = Math.max(p.reserve[2], 108)
       for (const pack of this.pickups) if (distance(pack, tower) < 18) pack.active = true
-      if (d.wave > 1) this.emit('pickup', tower)
+      if (d.frames > 0) this.emit('pickup', tower)
     }
-    if (d.frames % WAVE_FRAMES < 135) {
-      this.prompt = 'Oleada ' + d.wave + '/8 · Refuerzos y suministros'
+    if (d.frames < 135) {
+      this.prompt = 'Defiende el círculo · Cada baja resta ' + CHARGE_PER_KILL + ' s'
     }
     if (d.frames >= d.nextSpawn) {
       this.enemies = this.enemies.filter(e => e.hp > 0 || e.timer < 1)
       const active = this.enemies.filter(e => e.hp && e.awake && distance(e, p) < 22).length
-      const count = d.wave < 5 || d.group % 3 ? 1 : 2
+      const count = d.duration === 50 && d.group % 3 === 2 ? 2 : 1
       const lanes = entrances[d.index]
       const roster = setlists[d.index]
-      for (let n = 0; n < count && active + n < 5; n++) {
+      for (let n = 0; n < count && active + n < 3; n++) {
         const [x, z] = lanes[(d.group + n * 2) % lanes.length]
         const safeLane = distance(p, { x, z }) < 5 ? lanes[(d.group + n * 2 + 1) % lanes.length] : [x, z]
         this.spawn(roster[(d.group + n) % roster.length], safeLane[0], safeLane[1], true)
       }
-      d.nextSpawn += d.wave < 3 ? 360 : d.wave < 6 ? 285 : 225
+      d.nextSpawn += d.duration === 30 ? 360 : 300
       d.group++
     }
     d.frames++
-    d.remaining = (DEFENSE_FRAMES - d.frames) * DT
-    if (d.frames < DEFENSE_FRAMES) return
+    this.charge(d)
+  }
+
+  private charge(d: Defense) {
+    // Bonuses reduce the countdown without skipping supply or spawn ticks.
+    d.remaining = d.duration - d.frames * DT - d.bonus
+    if (d.remaining > 0) return
+    const tower = TOWERS[d.index]
     this.defense = undefined
     this.towers[d.index] = true
     this.emit('tower', tower)
@@ -392,8 +427,9 @@ export class Simulation {
     this.savedGuards = this.enemies.map(e => [e.kind, e.x, e.z])
     this.checkpointTime = this.time
     this.checkpointKills = this.kills
-    this.savedNotice = 3
-    p.hp = p.maxHp
+    this.savedNotice = 4
+    this.showProgress()
+    this.player.hp = this.player.maxHp
   }
 
   private combat(input: Partial<Input>) {
@@ -453,8 +489,12 @@ export class Simulation {
       target.state = 'dead'
       target.speed = 0
       this.kills++
-      if (this.defense && !this.defense.paused) p.hp = Math.min(p.maxHp, p.hp + 4)
       this.emit('kill', target)
+      if (this.defense && !this.defense.paused) {
+        p.hp = Math.min(p.maxHp, p.hp + 4)
+        this.defense.bonus += CHARGE_PER_KILL
+        this.charge(this.defense)
+      }
       if (target === this.boss) {
         this.stage = 'victory'
         this.emit('victory')

@@ -46,6 +46,22 @@ kbd{font:inherit;border:1px solid #fff8;padding:3px 6px;margin-left:6px}
 .objective,#hudRadio{top:5vh}
 .objective b,#health,#ammo{font-weight:400;display:block;font-size:1.45em}
 .objective small,#hudRadio{display:block;font:600 clamp(12px,1.1vw,19px) Bahnschrift,sans-serif;margin-top:6px;letter-spacing:.03em}
+.objective{
+  --signal:#ffc090;
+  padding:.45em 1.75em .65em .8em;
+  background:linear-gradient(95deg,#130e0ae6,#20130fb8 74%,transparent);
+  border-left:.19em solid var(--signal);
+  max-width:38vw;
+}
+.objective.unlocked{--signal:#94ffba}
+.objective.outside{--signal:#ff9057}
+#gateState{margin:0 0 .22em;color:var(--signal);font-size:clamp(11px,.93vw,16px);letter-spacing:.095em}
+#charge{height:.45em;margin:.4em 0 .5em;width:100%}
+#charge i{background:#6ceae7}
+.outside #charge i{background:var(--signal)}
+#instruction{font-weight:400;text-transform:none;color:#ffe3cb}
+#guide{text-transform:none}
+@media(max-width:900px){.objective{max-width:43vw}.objective b{font-size:1.15em}}
 #hudRadio,.loadout{right:3.5vw;text-align:right;max-width:23vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 #boss,#prompt,#caption{left:50%;transform:translateX(-50%);text-align:center}
 #boss{top:4vh;width:32%}

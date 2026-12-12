@@ -71,9 +71,9 @@ const controls=button('radio','Metal Radio')+button('settings','Ajustes')+button
 function menu(paused=false){
   show(paused?'pause':'menu')
   const start=paused?button('resume','Reanudar',true)+button('retry',checkpoint?'Desde el punto de control':'Reiniciar'):
-    button('campaign','Nueva partida',true)+button('start','Partida rápida · Sin oleadas')
+    button('campaign','Nueva partida',true)+button('start','Partida rápida · Activa con E')
   panel.innerHTML=`<span class="kicker">Heavy Metal Madness</span><h2>${paused?'Pausa':'Hell’s Junkyard'}</h2>
-  ${paused?'':'<p>Defiende las tres torres de sonido y acaba con El Coloso.</p>'}
+  ${paused?'':'<p>Entra en el círculo de cada torre y quédate hasta que se cargue. Cada baja acelera la carga. Con las tres torres activas se abre la puerta de la calavera.</p>'}
   ${start+controls+button('fullscreen','Pantalla completa')+button(paused?'menu':'home',paused?'Volver al menú':'Volver a la portada')}`
 }
 function play(action:'resume'|'retry'|'start'|'campaign'){
@@ -229,7 +229,7 @@ const actions:Record<string,()=>void>={
     <textarea rows="3" aria-label="Comentarios" placeholder="¿Qué cambiarías?"></textarea>
     ${button('copy','Copiar resumen')}<output></output>`),
   controls:()=>dialog('Controles',[
-    ['Moverse / correr','WASD / Shift'],['Saltar / esquivar','Espacio / Ctrl'],['Activar torre','E'],
+    ['Moverse / correr','WASD / Shift'],['Saltar / esquivar','Espacio / Ctrl'],['Iniciar torre','Acércate o pulsa E'],
     ['Acción / apuntar','Clic izq. / der.'],['Cambiar arma','1, 2, 3 / rueda'],['Recargar','R'],
     ['Metal Radio','M'],['Anterior / siguiente','J / K'],['Pausa','Esc']
   ].map(([label,key])=>`<div class="controls">${label}<b>${key}</b></div>`).join('')),

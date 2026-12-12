@@ -5,6 +5,7 @@ import { skull } from '../assets/manifest'
 import { Forge, amber, blood, cab, coal, cyan, iron, random, release, rust, steel } from '../assets/forge'
 import { ground, TOWERS } from './map'
 import { landscape, truss } from './visualLand'
+import { defenseZone } from './defense'
 import type { GameEvent, Simulation, Pickup, Enemy } from './simulation'
 
 type Bands={bass:number;mid:number;high:number}
@@ -223,6 +224,7 @@ export async function createWorld(scene:T.Scene){
   const halo=radial()
   const stagePromise=stage(group,halo)
   const {gate,sun}=await landscape(group)
+  const updateZone=defenseZone(group)
   const towers=TOWERS.map(tower)
   group.add(...towers.map(t=>t.group))
   scene.fog=new T.FogExp2(0xd87e53,.0084)
@@ -261,6 +263,7 @@ export async function createWorld(scene:T.Scene){
   function update(sim:Simulation,dt:number,bands:Bands,time:number,events:GameEvent[]){
     const p=sim.player
     gate.visible=!sim.towers.every(Boolean)
+    updateZone(sim)
     hero.position.set(p.x,p.y,p.z)
     hero.rotation.y=-p.yaw
     main.update(dt,{...p,dead:p.hp<=0})

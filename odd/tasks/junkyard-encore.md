@@ -6,7 +6,9 @@ ODD directo delegado por mapeo/preparación y alcance de varios archivos por uni
 - [ ] T Simplificar y explicar la defensa con área, carga por tiempo y bajas, progreso y puerta 3/3. Delegada por reglas, HUD y tests. Probar campaña y rápida.
 - [ ] P Esculpir y suavizar cuerpos y accesorios en Blender. Delegada por scripts, rig y modelos. Inspeccionar poses y triángulos.
 - [ ] W Suavizar elementos del escenario y coches con Blender, mejorar materiales y detalle a distancia. Delegada por geometría y GLB. Verificar modelos y rendimiento.
-- [ ] M Generar tres temas en ElevenLabs Music, servirlos localmente, integrarlos en Metal Radio, sin síntesis de canciones. Delegada integración por reproductor y pruebas, producción gestionada por el responsable de la sesión. Verificar audio, selección, volumen y privacidad.
+- [x] M Generar tres temas en ElevenLabs Music, servirlos localmente, integrarlos en Metal Radio, sin síntesis de canciones. Delegada integración por reproductor y pruebas, producción gestionada por el responsable de la sesión. Verificar audio, selección, volumen y privacidad.
 - [ ] V Pulir efectos de disparo, impacto, bajas y respuesta de HUD sin destellos excesivos. Delegada por VFX y pruebas. Observar en juego.
 - [ ] Q Verificar flujos, recompilar vista y entrega estática, pruebas finales, capturas, documentación y mediciones. Delegada por recorrido de navegador y validación visual, con cierre local.
-Progreso 0 líneas. Siguiente T/P/W/M.
+M · 10ebbae (+517) Tres descargas verificado MP3 48 kHz de 120, 120 y 110 s. ElevenLabs Music v2 facturó 2700 créditos. Decodificación completa FFmpeg, 9 pruebas de audio, typecheck y python src/audio/verify.py --port 5261 correctos, selección, volumen, modo automático, archivos privados y 320–1440 px. Pendiente escucha humana. Corte M, RDD disabled/unmanaged.
+
+Progreso 517 líneas. Siguiente T, P, W, V y Q.

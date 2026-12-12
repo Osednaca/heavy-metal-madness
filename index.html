@@ -53,7 +53,13 @@
   <section id="arena" hidden aria-label="Hell’s Junkyard">
     <canvas id="game" tabindex="-1"></canvas>
     <div id="hud" hidden>
-      <div class="objective"><b id="goal"></b><small id="guide"></small></div>
+      <div class="objective">
+        <small id="gateState"></small>
+        <b id="goal"></b>
+        <div id="charge" class="meter" hidden><i></i></div>
+        <small id="guide"></small>
+        <small id="instruction"></small>
+      </div>
       <div id="boss" hidden>El Coloso <span id="phase"></span><div class="meter"><i></i></div></div>
       <div id="hudRadio"></div><div class="reticle"></div>
       <div class="vital"><b id="health"></b><div class="meter"><i></i></div></div>
