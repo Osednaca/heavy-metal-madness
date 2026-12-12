@@ -13,7 +13,7 @@ ODD directo delegado por mapeo/preparación y varios archivos en cada unidad. Pr
 - [x] D Conectar motor, cámara, controles, portada, HUD, visor, tráiler y menús. Delegada por módulos. Comprobar build, flujos, teclado y móvil.
 - [x] G Mejorar atrezzo y personajes en Blender local por solicitud del usuario. Delegada por exportación, integración, arte y QA. Verificar GLB, animación, capturas y presupuesto.
 - H Cancelada por el usuario al agotarse su plan. No reintentar Meshy. Cuenta Meshy conectada autorizada solo por texto hasta 200 créditos sin compras. 100 disponibles. Piloto T2.5 completado #01a26b8a-bf98-731a-bdca-7701589961e1, cargo 5, saldo 95. El plan bloquea la descarga, sin GLB ni rig accesible. El usuario confirmó seguir con Blender local y terminar la demo. Sin más operaciones en Meshy.
-- [ ] I Capturar y montar 28 segundos de juego real y audio propio. Delegada por grabación, montaje, integración y QA. Comprobar reproducción móvil y escritorio, conservar vista en motor.
+- [x] I Capturar y montar 28 segundos de juego real y audio propio. Delegada por grabación, montaje, integración y QA. Comprobar reproducción móvil y escritorio, conservar vista en motor.
 - [ ] E Validar en navegador la distribución estática, corregir problemas, medir y documentar controles, activos, capturas y limitaciones. Delegada por pruebas y documentación. Verificar typecheck, Vitest, build y Playwright.
 
 A · 5c6de0e (+944) npm test 23/23, 13 de simulación, y typecheck OK. Límite del test largo ajustado tras un timeout con carga. Prueba de victoria por entradas, seis órdenes y tres reinicios.
@@ -28,4 +28,6 @@ F · 7bd4bc6 (+264) 31/31 Vitest, typecheck, build y verificación Playwright co
 
 G · 6e329e0 (+701) Blender 5.2.2 local. Cinco GLB con once huesos y dos niveles de detalle de coche. Vitest de personajes 10/10, typecheck, Playwright y respaldo de automóvil verificados.
 
-Progreso 5739 líneas. Siguiente I y E.
+I · 262c1a5 (+570) Victoria grabada en partida rápida, 88 s de juego, 4 bajas, 0 reintentos. Montaje MP4 y WebM de 28 s, 672 cuadros. Verificación en Chromium con ancho de 390 px y WebGL bloqueado, luego vista 3D en escritorio. Sin escucha humana.
+
+Progreso 6309 líneas. Siguiente E.

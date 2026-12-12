@@ -1,5 +1,6 @@
 node_modules/
 dist/
+Heavy-Metal-Madness-web.zip
 .engram/
 .env*
 *.log
