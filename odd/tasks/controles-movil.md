@@ -8,7 +8,7 @@ ODD directo delegado por mapeo y preparación de más de cuatro ficheros. TDD si
 - [x] R Evitar giros espurios, preservar desplazamientos normales y pausa. Delegado por entrada, pruebas unitarias y automatización. Reproducir con movimiento y deltas atípicos.
 - [x] M Conectar multitoque, movimiento analógico, vista, acciones y limpieza al motor. Delegado por varias fuentes y pruebas. Comprobar simultaneidad y cancelación sin captura de ratón.
 - [x] U Adaptar portada, mandos, HUD y menús para ambos formatos y orientación sin ocultar acciones. Delegado por varias vistas. Verificar tamaño, legibilidad y entrada táctil.
-- [ ] P Corregir el encuadre al girar el móvil. Comprobado en test-results/old-narrow.jpg a 390 × 844 que el personaje queda fuera del encuadre casi por completo. Delegado por cámara, simulación y pruebas. Mantener la mira y los límites de geometría también al apuntar.
+- [x] P Corregir el encuadre al girar el móvil. Comprobado en test-results/old-narrow.jpg a 390 × 844 que el personaje queda fuera del encuadre casi por completo. Delegado por cámara, simulación y pruebas. Mantener la mira y los límites de geometría también al apuntar.
 - [ ] Q Verificar y empaquetar web adaptativa. Delegado por pruebas y documentación, verificación y cierre locales. Build, Vitest, emulación táctil, partida de escritorio, captura y paquete.
 
 H · 29911b4 (+1) Corte H, RDD disabled/unmanaged. Prueba HTTP local con cabecera Host. Antes 403 en 4173 para el túnel, tras recargar 200 en 5173 y 4173 para el dominio pedido y loopback. Otros dos dominios, incluido un subdominio hermano, devuelven 403 en ambos. Preview hereda la lista del servidor. Sin conexiones a Cloudflare.
@@ -19,4 +19,6 @@ M · 362ce7a (+324) Corte M, RDD disabled/unmanaged. 12/12 de controles por Vite
 
 U · c0ff5fa (+321) Corte U, RDD disabled/unmanaged. Portada con Jugar, menú y guía táctiles, botones con zonas seguras, HUD que responde al estado de torre y pausa. Typecheck y 20/20 de simulación. Ocho formatos con letra de respaldo, de 320 × 568 a 1024 × 768. La primera prueba táctil de la build registró ocho mandos separados y nueve junto a Torre I. Chromium completó su activación con dos dedos en rápida. Se ajustaron el menú más corto y el contador tras las primeras capturas. Primer inicio de Vite durante la escritura de la hoja CSS falló con un import en caché, se reinició y la hoja ya responde 200.
 
-Progreso 740 líneas. Siguiente P.
+P · fd25403 (+70) Corte P, RDD disabled/unmanaged. Corrección gradual de hombro, retroceso de hasta 0,95 m y ampliación de hasta 18° antes de consultar la colisión. 10/10 de cámara y controles y typecheck. Proyección 390 × 844, 320 × 800, 768 × 1024 y regreso a 844 × 390 con y sin apuntado. Revisé en Chromium el personaje completo en vertical y el eje de la mira. El encuadre horizontal se conserva.
+
+Progreso 810 líneas. Siguiente Q.
