@@ -9,10 +9,12 @@ ODD directo delegado por mapeo/preparación y varios archivos en cada unidad. Pr
 - [x] A Preparar Vite y simulación independiente. Probar seis órdenes, puerta, enemigos, inventario, jefe, derrota y reinicios con Vitest. Delegada por alcance multiarchivo.
 - [ ] F Ajustar duración con defensas y recuperación tras las torres, manteniendo ruta rápida. Delegada por simulación, pruebas, UI y docs. Motivo: recorrido directo de 54 s al jefe. Comprobar oleadas y recuperación con Vitest y acceso en navegador.
 - [ ] B Crear escenario 3D, modelos y efectos con recursos propios. Delegada por módulos y arte. Verificar geometría, animación y compilación, luego capturas en E.
-- [ ] C Integrar audio original y Metal Radio. Delegada por módulos y pruebas. Comprobar bandas, playlist, privacidad y recuperación.
+- [x] C Integrar audio original y Metal Radio. Delegada por módulos y pruebas. Comprobar bandas, playlist, privacidad y recuperación.
 - [ ] D Conectar motor, cámara, controles, portada, HUD, visor, tráiler y menús. Delegada por módulos. Comprobar build, flujos, teclado y móvil.
 - [ ] E Validar en navegador la distribución estática, corregir problemas, medir y documentar controles, activos, capturas y limitaciones. Delegada por pruebas y documentación. Verificar typecheck, Vitest, build y Playwright.
 
 A · 5c6de0e (+944) npm test 23/23, 13 de simulación, y typecheck OK. Límite del test largo ajustado tras un timeout con carga. Prueba de victoria por entradas, seis órdenes y tres reinicios.
 
-Progreso 944 líneas. Siguiente B y C.
+C · b4d21bc (+1212) Vitest 7/7, typecheck y dos comprobaciones Playwright de MP3, OGG, WAV, FLAC, ficheros dañados, privacidad y separación de buses. Sin escucha humana.
+
+Progreso 2156 líneas. Siguiente B, D y F.

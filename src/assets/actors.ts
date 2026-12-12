@@ -1,0 +1,281 @@
+import * as T from 'three'
+import { Forge, amber, blood, bone, cab, coal, cyan, iron, jackal, random, release, rust, steel, type Point } from './forge'
+
+export type Kind = 'hero'|'runner'|'amp'|'tank'|'boss'
+const scales={hero:1,runner:.97,amp:1.08,tank:1.24,boss:2.8}
+const hide=0x241e22, leather=0x322b2c, denim=0x344256
+const parts=new Map<string,T.BufferGeometry>()
+const refs=new Map<Kind,number>()
+
+function chain(f:Forge,x:number,y:number,z:number,side:number){
+  for(let i=0;i<13;i++){
+    const a=i/12*Math.PI
+    f.oval(i%2===0?steel:iron,[x+side*.046*Math.sin(a),y-.21*Math.sin(a),z-.135*Math.cos(a)],
+      [.01,.023,.015],true)
+  }
+}
+
+function sculpt(kind:Kind,coarse=false){
+  const hero=kind==='hero', boss=kind==='boss', armored=kind==='tank'||boss
+  const skin=hero?0xc27b54:boss?0x756152:0x957968
+  const coat=hero?leather:armored?iron:denim
+  const shoulder=armored?.315:.255
+  const rand=random(27)
+  const f=new Forge()
+  f.coarse=coarse
+  const bones:T.Bone[]=[], origins:Point[]=[]
+  function joint(name:string,parent:number,p:Point){
+    const b=new T.Bone()
+    b.name=name
+    if(parent!==-1){
+      bones[parent].add(b)
+      b.position.fromArray(p).sub(new T.Vector3(...origins[parent]))
+    } else b.position.fromArray(p)
+    origins.push(p)
+    f.bone=bones.push(b)-1
+    return f.bone
+  }
+
+  const hips=joint('hips',-1,[0,.92,0])
+  f.oval(hide,[0,.9,0],[.213,.16,.136])
+  f.pipe(coal,[0,.942,0],[0,1.02,0],.196,.191,14)
+  f.box(steel,[0,.98,-.193],[.105,.07,.016])
+  f.box(hide,[0,.98,-.204],[.079,.047,.01])
+  for(let i=0;i<19;i++){
+    const a=i*Math.PI*2/19
+    f.oval(steel,[Math.cos(a)*.195,.99,Math.sin(a)*.195],[.01,.01,.01],true)
+  }
+  for(const s of [-1,1]){
+    f.bone=hips
+    chain(f,.18*s,.978,0,s)
+    const thigh=joint('thigh'+s,hips,[.111*s,.91,0])
+    const x=.145*s
+    f.pipe(denim,[.107*s,.916,0],[x,.56,-.025],.119,.084)
+    f.oval(hide,[x,.55,-.026],[.095,.117,.098])
+    for(let n=0;n<4;n++)f.pipe(n%2?leather:denim,[x,.58+n*.025,-.017],[x,.595+n*.025,-.017],.099+n*.003,.091)
+    f.box(leather,[s*.213,.757,.005],[.052,.14,.137],[0,0,-s*.1])
+    f.box(hide,[s*.234,.795,.005],[.028,.04,.145])
+    f.oval(steel,[s*.25,.79,.005],[.01,.01,.01],true)
+    joint('boot'+s,thigh,[x,.52,-.026])
+    f.pipe(denim,[x,.527,-.025],[x,.235,.007],.08,.065)
+    f.oval(armored?rust:skin,[x,.519,-.096],[.072,.077,.042],true)
+    f.pipe(hide,[x,.32,0],[x,.085,0],.09,.079)
+    for(const y of [.137,.215,.303]){
+      f.pipe(leather,[x,y,0],[x,y+.032,0],.095)
+      f.box(steel,[x+s*.087,y+.015,0],[.017,.026,.05])
+    }
+    f.box(coal,[x,.035,-.05],[.172,.067,.315])
+    f.oval(leather,[x,.083,-.052],[.097,.083,.18])
+    f.box(armored?steel:hide,[x,.081,-.144],[.161,.083,.114],[-.12,0,0])
+    if(armored)f.pipe(rust,[x,.17,0],[x,.41,-.01],.119,.134)
+  }
+
+  const chest=joint('spine',hips,[0,1,0])
+  f.pipe(skin,[0,.99,0],[0,1.429,0],.156,.204,11)
+  f.oval(coat,[0,1.37,.047],[shoulder+.015,.212,.14])
+  f.oval(skin,[0,1.55,0],[.097,.136,.09])
+  f.pipe(hide,[0,1.485,.037],[0,1.555,.045],.149,.159,12)
+  f.box(coat,[0,1.259,.136],[.367,.419,.096])
+  if(hero)jackal(f,[0,1.267,.193],.347)
+  for(const s of [-1,1]){
+    f.bone=chest
+    f.oval(skin,[s*.088,1.383,-.152],[.108,.091,.058])
+    for(let i=0;i<3;i++)f.oval(skin,[s*.042,1.093+i*.08,-.156],[.05,.05,.035],true)
+    f.pipe(coat,[s*.131,1.037,0],[s*.168,1.456,0],.091,.132,9)
+    f.box(coat,[s*.141,1.25,-.145],[.124,.441,.117],[0,0,-s*.143])
+    f.box(hide,[s*.117,1.441,-.155],[.102,.218,.111],[.04,0,-s*.45])
+    for(let i=0;i<7;i++){
+      f.oval(steel,[s*(.052+.008*i),1.067+i*.06,-.207],[.01,.01,.009],true)
+      f.oval(steel,[s*.174,1.08+i*.058,.187],[.009,.009,.008],true)
+    }
+    f.oval(hide,[s*shoulder,1.476,0],[.13,.08,.161])
+    for(let i=-2;i<=2;i++)f.pipe(steel,[s*shoulder,1.532,i*.047],[s*(shoulder+.035),1.6-Math.abs(i)*.017,i*.069],.017,.001,5)
+    if(armored){
+      for(let n=0;n<5;n++)f.pipe(steel,[s*.024,1.15+n*.069,-.238],[s*(.23+n*.014),1.088+n*.082,-.108],.017,.026)
+      chain(f,s*.273,1.453,-.093,s)
+    }
+    if(boss||kind==='amp'){
+      cab(f,rust,[s*.415,1.501,0],boss?.369:.283,-1)
+      for(let i=0;i<2;i++){
+        const x=s*(.377+i*.083)
+        f.pipe(steel,[x,1.517,.106],[x,1.852-i*.065,.126],.033)
+        f.pipe(coal,[x,1.85-i*.065,.126],[x,1.865-i*.065,.126],.027)
+      }
+    }
+    const arm=joint('arm'+s,chest,[s*shoulder,1.441,0])
+    const x=s*(shoulder+.052)
+    f.oval(skin,[s*shoulder,1.408,0],[.102,.121,.115])
+    f.pipe(skin,[s*shoulder,1.38,0],[x,1.154,0],.086,.065)
+    f.oval(skin,[x,1.29,-.027],[.079,.114,.067])
+    f.pipe(hide,[x,1.27,0],[x,1.309,0],.092)
+    for(let n=0;n<8;n++)f.oval(steel,[x+.093*Math.cos(n*.785),1.29,.093*Math.sin(n*.785)],[.013,.013,.013],true)
+    joint('elbow'+s,arm,[x,1.162,0])
+    f.pipe(skin,[x,1.186,0],[x,.92,0],.066,.052)
+    f.pipe(armored?rust:hide,[x,1.072,0],[x,.919,0],armored?.133:.082,.072)
+    for(let n=0;n<3;n++){
+      f.pipe(iron,[x,1.054-n*.055,0],[x,1.072-n*.055,0],armored?.129:.085)
+      f.pipe(steel,[x+s*.074,1.069-n*.055,0],[x+s*(armored?.201:.114),1.093-n*.055,0],.017,.001,5)
+    }
+    f.oval(hero?hide:skin,[x,.877,0],[.078,.095,.066])
+    for(let n=0;n<4;n++){
+      const dz=-.049+n*.03
+      f.pipe(skin,[x+s*.041,.874,dz],[x,.808-(hero?0:.065),dz],.019,.011,5)
+    }
+  }
+  joint('skull',chest,[0,1.534,0])
+  f.oval(skin,[0,1.705,-.029],[.138,.17,.147])
+  f.oval(skin,[0,1.62,-.074],[.105,.104,.11])
+  f.pipe(skin,[0,1.702,-.159],[0,1.645,-.201],.022,.026)
+  for(const s of [-1,1]){
+    f.oval(skin,[s*.133,1.667,-.01],[.024,.046,.029],true)
+    f.oval(coal,[s*.054,1.692,-.154],[.049,.04,.028])
+    if(!hero)f.oval(cyan,[s*.054,1.688,-.186],[.023,.022,.01])
+    f.box(skin,[s*.057,1.727,-.163],[.115,.035,.036],[0,0,s*.21])
+    f.pipe(steel,[s*.137,1.637,-.012],[s*.144,1.596,-.014],.009)
+  }
+  f.oval(coal,[0,1.599,-.175],[.062,hero?.009:.058,.021])
+  if(hero){
+    f.oval(hide,[0,1.77,.019],[.093,.109,.131])
+    for(let i=0;i<47;i++){
+      const a=-.97+rand()*3.1, top=.234+rand()*.121
+      f.pipe(i%3?0xda1424:0xff3723,[(rand()-.5)*.083,1.723+Math.cos(a)*.114,Math.sin(a)*.105-.025],
+        [(rand()-.5)*.155,1.72+Math.cos(a)*top,Math.sin(a)*top+.024],.016+rand()*.021,.0008,5)
+    }
+  } else {
+    for(let i=-2;i<=2;i++)f.pipe(bone,[i*.019,1.632,-.193],[i*.019,1.61,-.196],.009,.004,5)
+    for(let i=0;i<34;i++){
+      const a=rand()*4.6-2.3,s=Math.sin(a),c=Math.cos(a), col=i%3?0xddd0b5:0x99836f
+      const mid:Point=[.169*s,1.72,.182*c]
+      f.pipe(col,[s*.041,1.86,-.029],mid,.044,.037,5)
+      f.pipe(col,mid,[s*(.159+rand()*.173),1.214+rand()*.275,c*.264+.111],.042,.001,5)
+    }
+  }
+  const key=kind+(coarse?'-far':'')
+  if(!parts.has(key))parts.set(key,f.geometry())
+  return {bones,geometry:parts.get(key)!}
+}
+
+function tool(n:number){
+  const f=new Forge()
+  if(n===0){
+    f.box(coal,[0,0,0],[.035,.135,.033])
+    f.box(iron,[0,.072,0],[.023,.018,.114])
+    f.pipe(steel,[0,.069,0],[0,.391,0],.042,.003,4)
+  } else {
+    f.box(iron,[0,0,0],[.096,.099,.356])
+    f.box(hide,[0,-.084,.146],[.083,.127,.28],[.21,0,0])
+    f.box(n===1?rust:leather,[0,-.029,-.237],[.089,.075,.264])
+    f.pipe(coal,[0,.021,-.153],[0,.021,n===1?-.62:-.454],.031)
+    f.pipe(steel,[0,-.025,-.153],[0,-.025,-.415],.025)
+    if(n===2)f.box(coal,[0,-.13,-.069],[.066,.177,.082],[.17,0,0])
+  }
+  const mesh=f.mesh()
+  mesh.position.set(-.029,-.29,-.069)
+  mesh.rotation.x=-Math.PI/2
+  return mesh
+}
+
+interface Pose {
+  speed?:number; weapon?:number; fire?:number; reload?:number; dodge?:number; hit?:number
+  state?:string; phase?:number; pitch?:number; bass?:number; dead?:boolean
+}
+
+export function createActor(kind:Kind){
+  const {bones,geometry}=sculpt(kind)
+  refs.set(kind,(refs.get(kind)??0)+1)
+  const far=kind==='hero'||kind==='boss'?geometry:(parts.get(kind+'-far')??sculpt(kind,true).geometry)
+  const root=new T.Group()
+  root.name=kind
+  const body=new T.SkinnedMesh(geometry,new T.MeshStandardMaterial({
+    vertexColors:true,metalness:.15,roughness:.65,side:T.DoubleSide,
+  }))
+  body.add(bones[0])
+  body.bind(new T.Skeleton(bones))
+  body.castShadow=body.receiveShadow=true
+  body.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.74)
+  body.scale.setScalar(scales[kind])
+  root.add(body)
+  const byName=Object.fromEntries(bones.map(b=>[b.name,b]))
+  const hero=kind==='hero'
+  const gear=hero?[tool(0),tool(1),tool(2)]:[]
+  if(hero) byName.elbow1.add(...gear)
+  
+  const glow=new T.MeshBasicMaterial({color:kind==='boss'?amber:cyan,toneMapped:false})
+  if(!hero){
+    for(const s of [-1,1]){
+      const eye=new T.Mesh(new T.SphereGeometry(.022,8,6),glow)
+      eye.position.set(s*.054,.154,-.19)
+      byName.skull.add(eye)
+    }
+  }
+  const reactor=new T.Group()
+  if(kind==='boss'){
+    const core=new T.Mesh(new T.IcosahedronGeometry(.138,1),glow)
+    core.position.set(0,.247,-.149)
+    byName.spine.add(core)
+    for(const s of [-1,1]){
+      const plume=new T.Mesh(new T.ConeGeometry(.07,.354,7),glow)
+      plume.position.set(s*.377,1.015,.126)
+      reactor.add(plume)
+    }
+    byName.spine.add(reactor)
+  }
+  const mixer=new T.AnimationMixer(body)
+  const breath=new T.AnimationClip('respirar',2.6,[
+    new T.NumberKeyframeTrack('skull.rotation[z]',[0,1.3,2.6],[-.039,.042,-.039]),
+    new T.NumberKeyframeTrack('skull.position[y]',[0,1.3,2.6],[.534,.549,.534]),
+  ])
+  mixer.clipAction(breath).play()
+  let stride=0, movement=0, fall=0
+  function update(dt:number,p:Pose={}){
+    mixer.update(dt)
+    movement=T.MathUtils.damp(movement,Math.min((p.speed??0)/3,1),14,dt)
+    stride+=dt*(6+Math.min(8,p.speed??0))/(kind==='boss'?1.5:1)
+    const walk=Math.sin(stride)*movement
+    const warn=p.state==='windup',attack=p.state==='attack',aim=hero&&p.weapon!==undefined
+    const recoil=Math.min(1,(p.fire??0)*6), hit=Math.min(1,(p.hit??0)*8)
+    const down=p.dead||p.state==='dead'
+    fall=T.MathUtils.damp(fall,down?1:0,down?4:80,dt)
+    body.rotation.x=-1.48*fall
+    byName.hips.position.y=.92-.055*Math.abs(walk)-((p.dodge??0)>0?.23:0)
+    byName.spine.rotation.x=warn?.22:attack?-.57:-.128*movement+hit*.18
+    byName.spine.rotation.y=walk*.132+(aim?.16:0)
+    byName.skull.rotation.x=(p.pitch??0)*.5+(warn?.24:0)
+    for(const s of [-1,1]){
+      byName['thigh'+s].rotation.x=s*walk*.63+.08
+      byName['boot'+s].rotation.x=-.1-Math.max(0,Math.cos(stride)*s)*movement*.76
+      const arm=byName['arm'+s], elbow=byName['elbow'+s]
+      arm.rotation.x=aim?.59+(p.pitch??0)+recoil*.22:warn?2.44:attack?1.51:.14-s*walk*.47
+      arm.rotation.z=s*(aim?.008:warn?.82:.14)
+      arm.rotation.y=aim?(s===1?-.119:-.81):0
+      elbow.rotation.x=aim?.98+(p.reload?-.65:0):.22
+      if(aim&&p.weapon===0&&s===1) arm.rotation.x+=recoil*1.39
+    }
+    gear.forEach((g,i)=>g.visible=i===p.weapon)
+    body.material.emissive.setHex(warn?0xff3711:0xffbe80)
+    body.material.emissiveIntensity=hit*.43+(warn?.24:0)
+    reactor.visible=p.phase===2
+    glow.color.setHex(kind==='boss'?amber:cyan).multiplyScalar(1.45+(p.bass??0)*1.9)
+  }
+  update(0)
+  return {root,update,distance(meters:number){
+    if(meters>26)body.geometry=far
+    else if(meters<22)body.geometry=geometry
+  },dispose(){
+    mixer.stopAllAction()
+    mixer.uncacheRoot(body)
+    body.skeleton.dispose()
+    body.material.dispose()
+    glow.dispose()
+    body.removeFromParent()
+    bones[0].removeFromParent()
+    release(bones[0])
+    release(root)
+    const count=(refs.get(kind)??1)-1
+    refs.set(kind,count)
+    if(!count){
+      geometry.dispose(); parts.delete(kind)
+      if(far!==geometry){far.dispose();parts.delete(kind+'-far')}
+    }
+  }}
+}
